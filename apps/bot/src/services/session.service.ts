@@ -72,6 +72,10 @@ export type SessionData = {
   orderId?: string;
   intentId?: string;
   paymentId?: string;
+  /** SNIPPE = USSD push (no reference to type); MANUAL = Lipa Namba + proof ref */
+  paymentProvider?: "SNIPPE" | "MANUAL";
+  payAmount?: number;
+  payerPhone?: string;
   payOrders?: { id: string; total: string; status: string }[];
   botMenu?: BotMenuCache;
   groceryPackages?: {

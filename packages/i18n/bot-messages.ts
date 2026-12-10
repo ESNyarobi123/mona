@@ -53,6 +53,9 @@ export type BotMessageKey =
   | "payInstructions"
   | "payQrCaption"
   | "payNoQr"
+  | "payPushSent"
+  | "payPushWaiting"
+  | "payPushFailed"
   | "awaitingPayment"
   | "paymentReferencePrompt"
   | "paymentReferenceInvalid"
@@ -176,6 +179,12 @@ const EN: Record<BotMessageKey, string> = {
     "📷 Or scan this QR to pay *{amount}*.\n\n✅ *After paying, send your M-Pesa reference:*\n👉 *paid ABC123XYZ*",
   payNoQr:
     "✅ *After paying, send your M-Pesa reference:*\n👉 *paid ABC123XYZ* (paste the code from your SMS)",
+  payPushSent:
+    "📲 *Payment request sent*\n💰 Amount: *{amount}*\n📱 To: *{phone}*\n\n✅ Check your phone — enter your mobile-money PIN to approve.\nI'll update you here automatically once it's done.",
+  payPushWaiting:
+    "⏳ Still waiting for you to approve on your phone…\nOpen the USSD prompt and enter your PIN.\n\nType *status* to check again.",
+  payPushFailed:
+    "❌ The payment was not completed.\nNo money was deducted. Type *lipa* to get a new payment request.",
   awaitingPayment:
     "💳 Still waiting for your payment.\n\n" +
     "✅ Reply with your M-Pesa reference, e.g. *paid QFG7H2K9*\n" +
@@ -330,6 +339,12 @@ const SW: Record<BotMessageKey, string> = {
     "📷 Au skani QR hii kulipa *{amount}*.\n\n✅ *Ukimaliza kulipa, tuma reference ya M-Pesa:*\n👉 *nimelipa ABC123XYZ*",
   payNoQr:
     "✅ *Ukimaliza kulipa, tuma reference ya M-Pesa:*\n👉 *nimelipa ABC123XYZ* (bandika namba kutoka SMS)",
+  payPushSent:
+    "📲 *Ombi la malipo limetumwa*\n💰 Kiasi: *{amount}*\n📱 Kwenye: *{phone}*\n\n✅ Angalia simu yako — ingiza PIN ya mobile money kuthibitisha.\nNitakujulisha hapa mara moja ikikamilika.",
+  payPushWaiting:
+    "⏳ Bado nasubiri uthibitisho kwenye simu yako…\nFungua ujumbe wa USSD na ingiza PIN yako.\n\nAndika *status* kuangalia tena.",
+  payPushFailed:
+    "❌ Malipo hayakukamilika.\nHakuna kiasi kilichokatwa. Andika *lipa* kupata ombi jipya la malipo.",
   awaitingPayment:
     "💳 Bado nasubiri malipo yako.\n\n" +
     "✅ Jibu na reference ya M-Pesa, mf. *nimelipa QFG7H2K9*\n" +

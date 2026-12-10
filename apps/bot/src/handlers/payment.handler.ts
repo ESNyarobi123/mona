@@ -7,7 +7,11 @@ import { formatTZS } from "../utils/formatter";
 
 type Reply = (text: string) => Promise<void>;
 
-/** Send Lipa Namba instructions + optional QR; set AWAIT_PAYMENT state. */
+/**
+ * Send a payment request and set AWAIT_PAYMENT state.
+ * - SNIPPE mode: a mobile-money request (USSD push) is sent to the customer's phone.
+ * - MANUAL mode: Lipa Namba instructions + optional QR.
+ */
 export async function sendPaymentRequest(
   phone: string,
   checkoutId: string,
@@ -19,17 +23,33 @@ export async function sendPaymentRequest(
   const locale = sessionLocale(phone);
   const isIntent = options?.isIntent ?? false;
   const pay = await api.createPayment(
-    isIntent ? { intentId: checkoutId } : { orderId: checkoutId },
+    isIntent ? { intentId: checkoutId, phone } : { orderId: checkoutId, phone },
     locale
   );
   const session = getSession(phone);
+  const provider = pay.provider === "SNIPPE" ? "SNIPPE" : "MANUAL";
   patchSession(phone, "AWAIT_PAYMENT", {
     ...session.data,
     orderId: isIntent ? undefined : checkoutId,
     intentId: isIntent ? checkoutId : undefined,
     paymentId: pay.payment.id,
     membershipMode: false,
+    paymentProvider: provider,
+    payAmount: total,
+    payerPhone: pay.push?.phone ?? phone,
   });
+
+  if (provider === "SNIPPE") {
+    const message = botMessage(locale, "payPushSent", {
+      amount: formatTZS(total),
+      phone: pay.push?.phone ?? phone,
+    });
+    return reply(heading ? `${heading}\n\n${message}` : message);
+  }
+
+  if (!pay.instructions) {
+    return reply(botMessage(locale, "payNoQr"));
+  }
 
   const ref = `#${checkoutId.slice(-6).toUpperCase()}`;
   const amount = formatTZS(total);

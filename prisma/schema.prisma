@@ -48,6 +48,7 @@ enum PaymentMethod {
   ZENOPAY
   FLUTTERWAVE
   WALLET
+  SNIPPE
 }
 
 enum PaymentTiming {
@@ -242,6 +243,12 @@ model Payment {
   method    PaymentMethod @default(MANUAL_LIPA_NAMBA)
   status    PaymentStatus @default(PENDING)
   reference String?
+  /// Payment gateway provider (e.g. SNIPPE) and its reference
+  provider          String?
+  providerReference String?   @unique
+  payerPhone        String?
+  paidAt            DateTime?
+  failureReason     String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 }
@@ -260,10 +267,16 @@ model CheckoutIntent {
   expiresAt    DateTime
   consumedAt   DateTime?
   orderId      String?        @unique
+  /// Payment gateway (e.g. SNIPPE) — pending provider payment for this checkout
+  paymentProvider   String?
+  providerReference String?
+  payerPhone        String?
+  failureReason     String?
   createdAt    DateTime       @default(now())
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([providerReference])
 }
 
 model BotSession {

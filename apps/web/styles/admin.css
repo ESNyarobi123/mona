@@ -9313,3 +9313,26 @@ a.admin-order-id:hover {
   font-weight: 600;
 }
 
+
+/* ── Snippe payment settings ───────────────────────────────────── */
+.admin-secret-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-secret-row .admin-crud-form__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-secret-row .admin-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.admin-wa-panel-note--strong {
+  font-weight: 700;
+  color: var(--mn-navy);
+  margin-bottom: 0.15rem;
+}

@@ -7,13 +7,25 @@ export const SETTING_KEYS = {
   BOT_WHATSAPP: "bot_whatsapp_number",
   LIPA_NAMBA: "lipa_namba",
   LIPA_NAMBA_NAME: "lipa_namba_name",
+  /** Snippe payment gateway — API key (Bearer) from the Snippe dashboard */
+  SNIPPE_API_KEY: "snippe_api_key",
+  /** Snippe webhook signing key (whsec_…) from Settings → Webhook Secret */
+  SNIPPE_WEBHOOK_SECRET: "snippe_webhook_secret",
 } as const;
+
+export type PaymentProvider = "SNIPPE" | "MANUAL";
 
 export type PlatformSettings = {
   adminWhatsappNumber: string;
   botWhatsappNumber: string;
   lipaNamba: string;
   lipaNambaName: string;
+  snippeApiKey: string;
+  snippeWebhookSecret: string;
+  /** Active payment gateway — SNIPPE when an API key is configured */
+  paymentProvider: PaymentProvider;
+  /** Public webhook URL to paste into the Snippe dashboard */
+  snippeWebhookUrl: string;
   botUrl: string;
 };
 
@@ -22,14 +34,31 @@ async function getDbValue(key: string): Promise<string | null> {
   return row?.value ?? null;
 }
 
+function publicAppUrl(): string {
+  const base =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    "https://monanafood.co.tz";
+  return base.replace(/\/$/, "");
+}
+
 /** Merged: DB overrides, then .env fallback */
 export async function getPlatformSettings(): Promise<PlatformSettings> {
-  const [adminDb, botDb, lipaDb, lipaNameDb] = await Promise.all([
+  const [adminDb, botDb, lipaDb, lipaNameDb, snippeKeyDb, snippeSecretDb] = await Promise.all([
     getDbValue(SETTING_KEYS.ADMIN_WHATSAPP),
     getDbValue(SETTING_KEYS.BOT_WHATSAPP),
     getDbValue(SETTING_KEYS.LIPA_NAMBA),
     getDbValue(SETTING_KEYS.LIPA_NAMBA_NAME),
+    getDbValue(SETTING_KEYS.SNIPPE_API_KEY),
+    getDbValue(SETTING_KEYS.SNIPPE_WEBHOOK_SECRET),
   ]);
+
+  const snippeApiKey = (snippeKeyDb ?? process.env.SNIPPE_API_KEY ?? "").trim();
+  const snippeWebhookSecret = (
+    snippeSecretDb ??
+    process.env.SNIPPE_WEBHOOK_SECRET ??
+    ""
+  ).trim();
 
   return {
     adminWhatsappNumber:
@@ -38,6 +67,10 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       botDb ?? process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "",
     lipaNamba: lipaDb ?? process.env.LIPA_NAMBA ?? "",
     lipaNambaName: lipaNameDb ?? process.env.LIPA_NAMBA_NAME ?? "MONANA",
+    snippeApiKey,
+    snippeWebhookSecret,
+    paymentProvider: snippeApiKey ? "SNIPPE" : "MANUAL",
+    snippeWebhookUrl: `${publicAppUrl()}/api/webhooks/snippe`,
     botUrl: process.env.BOT_URL ?? "http://localhost:4000",
   };
 }
@@ -68,6 +101,8 @@ export async function updatePlatformSettings(input: {
   adminWhatsappNumber?: string;
   lipaNamba?: string;
   lipaNambaName?: string;
+  snippeApiKey?: string;
+  snippeWebhookSecret?: string;
 }) {
   const upserts: Promise<unknown>[] = [];
 
@@ -98,6 +133,24 @@ export async function updatePlatformSettings(input: {
         where: { key: SETTING_KEYS.LIPA_NAMBA_NAME },
         create: { key: SETTING_KEYS.LIPA_NAMBA_NAME, value: input.lipaNambaName.trim() },
         update: { value: input.lipaNambaName.trim() },
+      })
+    );
+  }
+  if (input.snippeApiKey !== undefined) {
+    upserts.push(
+      prisma.systemSetting.upsert({
+        where: { key: SETTING_KEYS.SNIPPE_API_KEY },
+        create: { key: SETTING_KEYS.SNIPPE_API_KEY, value: input.snippeApiKey.trim() },
+        update: { value: input.snippeApiKey.trim() },
+      })
+    );
+  }
+  if (input.snippeWebhookSecret !== undefined) {
+    upserts.push(
+      prisma.systemSetting.upsert({
+        where: { key: SETTING_KEYS.SNIPPE_WEBHOOK_SECRET },
+        create: { key: SETTING_KEYS.SNIPPE_WEBHOOK_SECRET, value: input.snippeWebhookSecret.trim() },
+        update: { value: input.snippeWebhookSecret.trim() },
       })
     );
   }

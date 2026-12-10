@@ -516,10 +516,30 @@ export const ADMIN_MESSAGES = {
   waitingQr: { en: "Waiting for QR… (auto-refresh every 8s)", sw: "Subiri QR… (refresh baada ya sekunde 8)" },
   startBotFirst: { en: "Start the bot first", sw: "Washa bot kwanza" },
 
-  settingsAdminLipa: { en: "Admin & Lipa Namba", sw: "Mipangilio — Admin & Lipa Namba" },
+  settingsAdminLipa: { en: "Admin & Payment gateway", sw: "Mipangilio — Admin & Malipo" },
   adminNumberLabel: { en: "Admin number (order/payment alerts)", sw: "Namba ya Admin (arifa za oda/malipo)" },
   lipaNambaLabel: { en: "Lipa Namba", sw: "Lipa Namba" },
   lipaNambaNameLabel: { en: "Lipa Namba display name", sw: "Jina la Lipa Namba" },
+  snippeSectionTitle: { en: "Snippe payment gateway", sw: "Mfumo wa malipo wa Snippe" },
+  snippeApiKeyLabel: { en: "Snippe API key", sw: "API key ya Snippe" },
+  snippeApiKeyHint: {
+    en: "Create it in the Snippe dashboard (snippe.sh → API keys). Used to send mobile-money payment requests (USSD push).",
+    sw: "Itengeneze kwenye dashboard ya Snippe (snippe.sh → API keys). Inatumika kutuma maombi ya malipo ya mobile money (USSD push).",
+  },
+  snippeWebhookSecretLabel: { en: "Webhook signing secret (whsec_…)", sw: "Secret ya webhook (whsec_…)" },
+  snippeWebhookSecretHint: {
+    en: "From Snippe → Settings → Webhook Secret. Verifies that payment callbacks really come from Snippe.",
+    sw: "Kutoka Snippe → Settings → Webhook Secret. Inahakikisha taarifa za malipo zinatoka kwa Snippe kweli.",
+  },
+  snippeWebhookUrlLabel: { en: "Webhook URL (paste in Snippe)", sw: "Webhook URL (iweke kwenye Snippe)" },
+  snippeActive: { en: "Snippe active — automatic payments", sw: "Snippe imewaka — malipo ni ya kiotomatiki" },
+  snippeInactive: {
+    en: "Snippe not configured — manual Lipa Namba is used until an API key is saved.",
+    sw: "Snippe haijasanidiwa — Lipa Namba ya mkono inatumika hadi API key ihifadhiwe.",
+  },
+  showSecret: { en: "Show", sw: "Onyesha" },
+  hideSecret: { en: "Hide", sw: "Ficha" },
+  copyValue: { en: "Copy", sw: "Nakili" },
   saveSettings: { en: "Save settings", sw: "Hifadhi mipangilio" },
   settingsSaved: { en: "Settings saved", sw: "Mipangilio imehifadhiwa" },
 

@@ -166,13 +166,29 @@ export async function createCheckoutIntent(args: CreateOrderArgs) {
 export async function getCheckoutIntent(intentId: string) {
   return prisma.checkoutIntent.findUnique({
     where: { id: intentId },
-    include: { user: { select: { id: true, name: true, phone: true, locale: true } } },
+    include: { user: { select: { id: true, name: true, phone: true, email: true, locale: true } } },
   });
 }
 
-/** Create Order + Payment when customer submits M-Pesa / Lipa Namba reference. */
-export async function fulfillCheckoutIntent(intentId: string, customerReference: string) {
-  const normalized = normalizePaymentProofReference(customerReference);
+export type GatewayPaymentInfo = {
+  provider: "SNIPPE";
+  providerReference: string;
+  payerPhone: string;
+};
+
+/**
+ * Create Order + Payment when payment is confirmed.
+ * - Manual flow: customer submits an M-Pesa / Lipa Namba proof reference.
+ * - Gateway flow: `gateway` carries the trusted provider reference (e.g. Snippe UUID).
+ */
+export async function fulfillCheckoutIntent(
+  intentId: string,
+  customerReference: string,
+  gateway?: GatewayPaymentInfo
+) {
+  const normalized = gateway
+    ? gateway.providerReference.trim()
+    : normalizePaymentProofReference(customerReference);
 
   const result = await prisma.$transaction(async (tx) => {
     const intent = await tx.checkoutIntent.findUnique({
@@ -187,7 +203,19 @@ export async function fulfillCheckoutIntent(intentId: string, customerReference:
     assertIntentUsable(intent);
 
     const payload = intent.payload as CheckoutIntentPayload;
-    await assertPaymentReferenceAvailable(tx, normalized, intent.userId, intent.user?.locale);
+
+    if (gateway) {
+      // Idempotency: a retried webhook may arrive after the order was created.
+      const alreadyPaid = await tx.payment.findUnique({
+        where: { providerReference: gateway.providerReference },
+        include: { order: { include: { items: true } } },
+      });
+      if (alreadyPaid?.order) {
+        return { order: alreadyPaid.order, payment: alreadyPaid, mealSlot: payload.mealSlot };
+      }
+    } else {
+      await assertPaymentReferenceAvailable(tx, normalized, intent.userId, intent.user?.locale);
+    }
 
     let scheduledFor: Date | undefined;
     if (payload.scheduledFor) {
@@ -231,17 +259,34 @@ export async function fulfillCheckoutIntent(intentId: string, customerReference:
           orderId: order.id,
           userId: intent.userId,
           amount: intent.total,
-          method: "MANUAL_LIPA_NAMBA",
+          method: gateway ? "SNIPPE" : "MANUAL_LIPA_NAMBA",
           status: "AWAITING_CONFIRMATION",
           reference: normalized,
+          ...(gateway
+            ? {
+                provider: gateway.provider,
+                providerReference: gateway.providerReference,
+                payerPhone: gateway.payerPhone,
+              }
+            : {}),
         },
       });
     } catch (err) {
       if (
         err instanceof Error &&
         (err.message.includes("Payment_proof_reference_unique") ||
+          err.message.includes("Payment_providerReference_key") ||
           err.message.includes("unique constraint"))
       ) {
+        if (gateway) {
+          const existing = await tx.payment.findUnique({
+            where: { providerReference: gateway.providerReference },
+            include: { order: { include: { items: true } } },
+          });
+          if (existing?.order) {
+            return { order: existing.order, payment: existing, mealSlot: payload.mealSlot };
+          }
+        }
         const locale = intent.user?.locale === "en" ? "en" : "sw";
         throw new Error(paymentReferenceDuplicateMessage(false, locale));
       }

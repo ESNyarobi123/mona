@@ -291,12 +291,16 @@ export const api = {
       }>
     >(`/orders?userId=${userId}`),
 
-  createPayment: (body: { orderId?: string; intentId?: string }, locale: "en" | "sw" = "en") =>
+  createPayment: (
+    body: { orderId?: string; intentId?: string; phone?: string },
+    locale: "en" | "sw" = "en"
+  ) =>
     request<{
       kind?: "CHECKOUT_INTENT" | "ORDER";
+      provider?: "SNIPPE" | "MANUAL";
       intentId?: string;
       payment: { id: string; amount: string; reference: string };
-      instructions: {
+      instructions?: {
         lipaNamba: string;
         name: string;
         amount: string;
@@ -305,7 +309,17 @@ export const api = {
         qrPayload?: string;
       };
       qrDataUrl?: string;
+      push?: { phone: string };
     }>(`/payments?locale=${locale}`, { method: "POST", body: JSON.stringify(body) }),
+
+  getPaymentStatus: (body: { paymentId?: string; intentId?: string }) => {
+    const params = new URLSearchParams();
+    if (body.paymentId) params.set("paymentId", body.paymentId);
+    if (body.intentId) params.set("intentId", body.intentId);
+    return request<{ status: "PENDING" | "PAID" | "FAILED"; orderId?: string | null }>(
+      `/payments/status?${params.toString()}`
+    );
+  },
 
   submitPayment: (body: { paymentId?: string; intentId?: string; reference: string }) =>
     request<{ orderId: string }>("/payments/submit", {

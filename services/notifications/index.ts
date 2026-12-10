@@ -443,3 +443,55 @@ export async function sendNotificationTest(
       return false;
   }
 }
+
+// ——— Snippe gateway (automatic payment confirmation) ———
+
+/** Admin: a Snippe mobile-money payment completed — includes the payment details. */
+export async function notifyAdminSnippePaymentCompleted(params: {
+  orderId: string;
+  amount: number | string;
+  reference: string;
+  network?: string | null;
+  payerPhone?: string | null;
+  module?: string | null;
+  customer?: { name?: string | null; phone: string } | null;
+}) {
+  const brand = params.module
+    ? moduleLabel(params.module as "RESTAURANT" | "GROCERY" | "CATERING").title
+    : "Monana";
+  return notifyAdmin(
+    `✅ *Malipo yamekamilika — SNIPPE*\n` +
+      `Oda: #${shortId(params.orderId)} (${brand})\n` +
+      `Mteja: ${params.customer?.name ?? "—"} (${params.customer?.phone ?? "?"})\n` +
+      `Kiasi: *${formatTZS(Number(params.amount))}*\n` +
+      `${params.network ? `Mtandao: ${params.network}\n` : ""}` +
+      `${params.payerPhone ? `Kimetoka namba: ${params.payerPhone}\n` : ""}` +
+      `Ref ya Snippe: ${params.reference}\n\n` +
+      `Oda imethibitishwa kiotomatiki — anza kuandaa.`
+  );
+}
+
+/** Customer: payment completed — order confirmed. */
+export async function notifyCustomerSnippePaymentCompleted(params: {
+  phone: string;
+  orderId: string;
+  amount: number | string;
+}) {
+  return notifyCustomer(
+    params.phone,
+    `✅ Malipo yako ya *${formatTZS(Number(params.amount))}* kwa oda #${shortId(params.orderId)} ` +
+      `yamekamilika kupitia Snippe.\nTunaandaa oda yako sasa! 🚀`
+  );
+}
+
+/** Customer: gateway payment failed/expired — let them retry. */
+export async function notifyCustomerSnippePaymentFailed(params: {
+  phone: string;
+  orderId?: string | null;
+}) {
+  return notifyCustomer(
+    params.phone,
+    `❌ Malipo ${params.orderId ? `ya oda #${shortId(params.orderId)} ` : ""}hayakukamilika.\n` +
+      `Hakuna kiasi kilichokatwa. Tafadhali fungua akaunti yako au andika *lipa* hapa kujaribu tena.`
+  );
+}

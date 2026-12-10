@@ -30,7 +30,34 @@ export function startCronJobs() {
     }
   }
 
+  /** Safety net for Snippe: re-check pending payments when a webhook is missed. */
+  async function checkPendingPayments() {
+    try {
+      const res = await fetch(`${base}/payments/poll-pending`, {
+        method: "POST",
+        headers: { "x-cron-secret": secret! },
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: { checked?: number; paid?: number; failed?: number };
+      };
+      if (!res.ok) {
+        console.error("[bot] poll-pending failed:", res.status, json);
+        return;
+      }
+      const paid = json.data?.paid ?? 0;
+      if (paid > 0) {
+        console.log(`[bot] pending payments confirmed: ${paid}`);
+      }
+    } catch (err) {
+      console.error("[bot] poll-pending cron error:", err);
+    }
+  }
+
   void notifyMealSlots();
   setInterval(notifyMealSlots, 2 * 60 * 1000);
   console.log("[bot] meal-slot reminder cron started (every 2 min)");
+
+  void checkPendingPayments();
+  setInterval(checkPendingPayments, 60 * 1000);
+  console.log("[bot] pending-payment poll started (every 1 min)");
 }

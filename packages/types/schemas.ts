@@ -268,6 +268,8 @@ export const createPaymentSchema = z
   .object({
     orderId: z.string().min(1).optional(),
     intentId: z.string().min(1).optional(),
+    /** Customer phone for gateway (USSD push). Defaults to the account phone. */
+    phone: z.string().min(9).max(20).optional(),
   })
   .superRefine((data, ctx) => {
     if (!data.orderId && !data.intentId) {
@@ -314,6 +316,9 @@ export const platformSettingsSchema = z.object({
   adminWhatsappNumber: z.string().min(9).optional(),
   lipaNamba: z.string().min(1).optional(),
   lipaNambaName: z.string().min(1).optional(),
+  /** Snippe gateway — empty string clears the key (falls back to Lipa Namba) */
+  snippeApiKey: z.string().max(300).optional(),
+  snippeWebhookSecret: z.string().max(300).optional(),
 });
 
 export const landingTickerSettingsSchema = z.object({

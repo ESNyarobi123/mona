@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiGet, apiPost, isApiNotFoundError } from "../../lib/admin-api";
+import { apiGet, apiPost, getStoredUser, isApiNotFoundError } from "../../lib/admin-api";
 import { formatMoney } from "../../lib/format";
 import {
   canCustomerPayOrder,
   isWaitingForDeliveryBeforePayment,
   normalizePaymentProofReference,
+  normalizeTanzaniaPhone,
   paymentReferenceInvalidMessage,
 } from "@monana/utils";
 import { useAppLocale } from "../providers/AppLocaleProvider";
 
 type PaymentInfo = {
   kind?: "CHECKOUT_INTENT" | "ORDER";
+  provider?: "SNIPPE" | "MANUAL";
   intentId?: string;
   payment: {
     id: string;
@@ -22,14 +24,15 @@ type PaymentInfo = {
     reference: string;
     amount: string | number;
   };
-  instructions: {
+  instructions?: {
     lipaNamba: string;
     name: string;
     amount: string;
     reference: string;
     steps: string;
   };
-  qrDataUrl: string;
+  qrDataUrl?: string;
+  push?: { phone: string };
 };
 
 type CheckoutInfo = {
@@ -50,6 +53,8 @@ type OrderInfo = {
   submittedAt?: string | null;
   payment?: { id: string; status: string; reference: string } | null;
 };
+
+type Provider = "SNIPPE" | "MANUAL";
 
 const MODULE_UI = {
   GROCERY: {
@@ -72,6 +77,12 @@ const MODULE_UI = {
   },
 };
 
+function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 6) return phone;
+  return `${digits.slice(0, 4)} ••• ${digits.slice(-3)}`;
+}
+
 export function OrderPaymentView({ orderId }: { orderId: string }) {
   const router = useRouter();
   const { locale, t } = useAppLocale();
@@ -86,6 +97,14 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
   const [copied, setCopied] = useState(false);
   const [done, setDone] = useState(false);
 
+  // ── gateway (Snippe) state ──
+  const [provider, setProvider] = useState<Provider>("MANUAL");
+  const [phone, setPhone] = useState("");
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const [pushSent, setPushSent] = useState(false);
+  const [pushLoading, setPushLoading] = useState(false);
+  const [pollStatus, setPollStatus] = useState<"PENDING" | "FAILED" | null>(null);
+
   const isIntent = !!checkout;
   const module = checkout?.module ?? order?.module ?? "GROCERY";
   const total = checkout?.total ?? order?.total ?? 0;
@@ -95,49 +114,72 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
     setLoading(true);
     setError("");
     setPayInfo(null);
+    setPushSent(false);
+    setPollStatus(null);
+    setDone(false);
     try {
+      const prov = await apiGet<{ provider: Provider }>("/api/payments/provider").catch(
+        () => ({ provider: "MANUAL" as Provider })
+      );
+      const gateway = prov.provider === "SNIPPE";
+      setProvider(prov.provider);
+
+      let currentOrder: OrderInfo | null = null;
+      let currentIntent: CheckoutInfo | null = null;
+
       try {
         const o = await apiGet<OrderInfo>(`/api/orders/${orderId}`);
         setOrder(o);
         setCheckout(null);
+        currentOrder = o;
+      } catch (orderErr) {
+        if (!isApiNotFoundError(orderErr)) throw orderErr;
+        const intent = await apiGet<CheckoutInfo>(`/api/checkout-intents/${orderId}`);
+        setCheckout(intent);
+        setOrder(null);
+        currentIntent = intent;
+      }
 
-        if (o.status === "CANCELLED") {
-          return;
-        }
-
-        if (o.payment?.status === "PAID" || o.payment?.status === "AWAITING_CONFIRMATION") {
+      if (currentOrder) {
+        if (currentOrder.status === "CANCELLED") return;
+        if (
+          currentOrder.payment?.status === "PAID" ||
+          currentOrder.payment?.status === "AWAITING_CONFIRMATION"
+        ) {
           setDone(true);
           return;
         }
-
-        if (isWaitingForDeliveryBeforePayment(o)) {
-          return;
-        }
-
-        if (!canCustomerPayOrder(o)) {
+        if (isWaitingForDeliveryBeforePayment(currentOrder)) return;
+        if (!canCustomerPayOrder(currentOrder)) {
           setError(t("paymentUnavailable"));
           return;
         }
+      }
 
+      if (gateway) {
+        const stored = getStoredUser() as { phone?: string } | null;
+        setPhone((prev) => prev || stored?.phone || "");
+        return; // wait for the customer to confirm the phone number
+      }
+
+      // Manual Lipa Namba flow — create the payment request immediately.
+      if (currentOrder) {
         try {
-          const pay = await apiPost<PaymentInfo>(`/api/payments?locale=${locale}`, { orderId: o.id });
+          const pay = await apiPost<PaymentInfo>(`/api/payments?locale=${locale}`, {
+            orderId: currentOrder.id,
+          });
           setPayInfo(pay);
         } catch (payErr) {
           setError(payErr instanceof Error ? payErr.message : t("paymentUnavailable"));
         }
         return;
-      } catch (orderErr) {
-        if (!isApiNotFoundError(orderErr)) {
-          throw orderErr;
-        }
-        // order not found — try checkout intent below
       }
-
-      const intent = await apiGet<CheckoutInfo>(`/api/checkout-intents/${orderId}`);
-      setCheckout(intent);
-      setOrder(null);
-      const pay = await apiPost<PaymentInfo>(`/api/payments?locale=${locale}`, { intentId: intent.id });
-      setPayInfo(pay);
+      if (currentIntent) {
+        const pay = await apiPost<PaymentInfo>(`/api/payments?locale=${locale}`, {
+          intentId: currentIntent.id,
+        });
+        setPayInfo(pay);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("loadFailed"));
     } finally {
@@ -149,8 +191,42 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
     load();
   }, [load]);
 
+  // Follow the USSD push until the payment completes.
+  useEffect(() => {
+    if (provider !== "SNIPPE" || !pushSent || done || !payInfo) return;
+    let stopped = false;
+    const statusUrl = isIntent
+      ? `/api/payments/status?intentId=${checkout?.id}`
+      : `/api/payments/status?paymentId=${payInfo.payment.id}`;
+
+    async function check() {
+      try {
+        const res = await apiGet<{ status: "PENDING" | "PAID" | "FAILED" }>(statusUrl);
+        if (stopped) return;
+        if (res.status === "PAID") {
+          setDone(true);
+          setPollStatus(null);
+          setTimeout(() => router.push(cfg.ordersHref), 2500);
+        } else if (res.status === "FAILED") {
+          setPollStatus("FAILED");
+        } else {
+          setPollStatus("PENDING");
+        }
+      } catch {
+        /* keep polling quietly */
+      }
+    }
+
+    void check();
+    const timer = setInterval(check, 5000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [provider, pushSent, done, payInfo, isIntent, checkout?.id, router, cfg.ordersHref]);
+
   async function handleCopy() {
-    if (!payInfo?.instructions.lipaNamba) return;
+    if (!payInfo?.instructions?.lipaNamba) return;
     try {
       await navigator.clipboard.writeText(payInfo.instructions.lipaNamba);
       setCopied(true);
@@ -190,8 +266,32 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
     }
   }
 
+  async function sendPush() {
+    const raw = phone.trim();
+    const normalized = normalizeTanzaniaPhone(raw);
+    if (!raw || normalized.length < 12) {
+      setError(t("payPhoneInvalid"));
+      return;
+    }
+    setPushLoading(true);
+    setError("");
+    try {
+      const pay = await apiPost<PaymentInfo>(`/api/payments?locale=${locale}`, isIntent
+        ? { intentId: checkout?.id, phone: raw }
+        : { orderId, phone: raw });
+      setPayInfo(pay);
+      setPushSent(true);
+      setPollStatus("PENDING");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("paymentUnavailable"));
+    } finally {
+      setPushLoading(false);
+    }
+  }
+
   const referenceInvalid =
     referenceTouched && reference.trim().length > 0 && !normalizePaymentProofReference(reference);
+  const phoneInvalid = phoneTouched && normalizeTanzaniaPhone(phone.trim()).length < 12;
 
   if (loading) {
     return (
@@ -235,7 +335,9 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
         </div>
         <div>
           <p className="payment-page__eyebrow">{t("payment")} · {cfg.label}</p>
-          <h1 className="payment-page__title">{t("payTitle")}</h1>
+          <h1 className="payment-page__title">
+            {provider === "SNIPPE" && !fullyPaid ? t("payMobileTitle") : t("payTitle")}
+          </h1>
           <p className="payment-page__sub">
             {isIntent ? t("payBeforeOrderSaved") : `${t("orderLabel")} #${orderRef}`} · {formatMoney(total)}
           </p>
@@ -288,7 +390,122 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
             {t("trackOrderStatus")}
           </Link>
         </div>
-      ) : payInfo ? (
+      ) : provider === "SNIPPE" && !pushSent ? (
+        <section className="payment-card payment-card--snippe">
+          <h2 className="payment-card__title">{t("payPhoneTitle")}</h2>
+          <p className="payment-card__hint">{t("payPhoneSub")}</p>
+          <form
+            className="payment-confirm-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendPush();
+            }}
+          >
+            <label className="checkout-field">
+              <span className="checkout-field__label">
+                {t("payPhoneLabel")} <em className="checkout-field__req">*</em>
+              </span>
+              <div className="checkout-field__wrap">
+                <span className="checkout-field__icon" aria-hidden>
+                  📱
+                </span>
+                <input
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (error) setError("");
+                  }}
+                  onBlur={() => setPhoneTouched(true)}
+                  placeholder={t("payPhonePlaceholder")}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  aria-invalid={phoneInvalid || undefined}
+                />
+              </div>
+            </label>
+            <div className="snippe-summary">
+              <span>{t("payPushAmount")}</span>
+              <strong>{formatMoney(total)}</strong>
+            </div>
+            {phoneInvalid ? <p className="auth-form__error">{t("payPhoneInvalid")}</p> : null}
+            {error ? <p className="auth-form__error">{error}</p> : null}
+            <button
+              type="submit"
+              className={`landing-btn landing-btn--${cfg.theme === "green" ? "orange" : "navy"} payment-confirm-form__btn`}
+              disabled={pushLoading}
+            >
+              {pushLoading ? t("paySendingPush") : t("paySendPush")}
+            </button>
+          </form>
+        </section>
+      ) : provider === "SNIPPE" && pushSent ? (
+        <section className="payment-card payment-card--snippe">
+          {done ? (
+            <div className="payment-done payment-done--inline">
+              <span className="payment-done__icon" aria-hidden>
+                ✅
+              </span>
+              <h2>{t("paymentConfirmed")}</h2>
+              <p>{t("paymentThankYou")}</p>
+              <p className="payment-done__redirect">{t("redirectingOrders")}</p>
+            </div>
+          ) : pollStatus === "FAILED" ? (
+            <>
+              <h2 className="payment-card__title">{t("payPushFailed")}</h2>
+              <div className="snippe-summary">
+                <span>{t("payPushAmount")}</span>
+                <strong>{formatMoney(total)}</strong>
+              </div>
+              {error ? <p className="auth-form__error">{error}</p> : null}
+              <div className="snippe-actions">
+                <button type="button" className="landing-btn landing-btn--orange" onClick={() => void sendPush()} disabled={pushLoading}>
+                  {pushLoading ? t("paySendingPush") : t("payRetry")}
+                </button>
+                <button
+                  type="button"
+                  className="landing-btn landing-btn--ghost"
+                  onClick={() => {
+                    setPushSent(false);
+                    setPayInfo(null);
+                    setPollStatus(null);
+                  }}
+                >
+                  {t("payChangePhone")}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="payment-card__title">{t("payPushSentTitle")}</h2>
+              <p className="payment-card__hint">{t("payPushSentSub")}</p>
+              <div className="snippe-summary">
+                <span>{t("payPushPhone")}</span>
+                <strong>{maskPhone(payInfo?.push?.phone ?? phone)}</strong>
+              </div>
+              <div className="snippe-summary">
+                <span>{t("payPushAmount")}</span>
+                <strong>{formatMoney(total)}</strong>
+              </div>
+              <div className="snippe-waiting" aria-live="polite">
+                <span className="snippe-waiting__pulse" aria-hidden />
+                <p>{t("payPushWaiting")}</p>
+              </div>
+              <button
+                type="button"
+                className="landing-btn landing-btn--ghost"
+                onClick={() => {
+                  setPushSent(false);
+                  setPayInfo(null);
+                  setPollStatus(null);
+                }}
+              >
+                {t("payChangePhone")}
+              </button>
+            </>
+          )}
+        </section>
+      ) : payInfo && payInfo.instructions ? (
         <>
           <section className="payment-card payment-card--qr">
             <h2 className="payment-card__title">{t("payStep1")}</h2>

@@ -173,6 +173,11 @@ async function handlePaymentFlowMessage(phone: string, text: string, reply: Repl
     return reply(msg(phone, "fallback"));
   }
 
+  // Snippe: the USSD push is approved on the phone — no reference to type.
+  if (session.data.paymentProvider === "SNIPPE") {
+    return handleSnippePaymentStatus(phone, text, reply);
+  }
+
   const ref = parseCustomerPaymentReference(text);
   if (ref) {
     return handlePaymentProof(phone, ref, reply);
@@ -186,6 +191,70 @@ async function handlePaymentFlowMessage(phone: string, text: string, reply: Repl
   return reply(
     msg(phone, session.state === "ASK_PAYMENT_REFERENCE" ? "paymentReferenceInvalid" : "awaitingPayment")
   );
+}
+
+/** Snippe flow: check the payment status on every message from the customer. */
+async function handleSnippePaymentStatus(phone: string, text: string, reply: Reply) {
+  const session = getSession(phone);
+  const locale = sessionLocale(phone);
+  const lower = text.toLowerCase().trim();
+  const wantsRetry = /^(lipa|pay|tena|retry|jaribu|lipa tena)$/.test(lower);
+
+  let status: "PENDING" | "PAID" | "FAILED" = "PENDING";
+  try {
+    const res = await api.getPaymentStatus(
+      session.data.intentId
+        ? { intentId: session.data.intentId }
+        : { paymentId: session.data.paymentId }
+    );
+    status = res.status;
+  } catch {
+    // network/API hiccup — treat as still pending
+  }
+
+  if (status === "PAID") {
+    const keep = {
+      locale: session.data.locale,
+      userId: session.data.userId,
+      userName: session.data.userName,
+      token: session.data.token,
+      botMenu: session.data.botMenu,
+    };
+    patchSession(phone, "MENU", {
+      ...keep,
+      cart: [],
+      orderId: undefined,
+      intentId: undefined,
+      paymentId: undefined,
+      paymentProvider: undefined,
+      payAmount: undefined,
+      payerPhone: undefined,
+      membershipMode: false,
+      activeSubscriptionId: undefined,
+      groceryPackages: undefined,
+      selectedPackageId: undefined,
+    });
+    return reply(botMessage(locale, "paid"));
+  }
+
+  if (status === "FAILED") {
+    if (wantsRetry) {
+      const checkoutId = session.data.intentId ?? session.data.orderId;
+      if (checkoutId && session.data.payAmount != null) {
+        return sendPaymentRequest(
+          phone,
+          checkoutId,
+          session.data.payAmount,
+          reply,
+          undefined,
+          { isIntent: !!session.data.intentId }
+        );
+      }
+    }
+    return reply(botMessage(locale, "payPushFailed"));
+  }
+
+  return reply(botMessage(locale, "payPushWaiting"));
 }
 
 async function handleLanguageChoice(phone: string, choice: string, reply: Reply) {

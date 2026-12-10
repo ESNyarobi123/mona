@@ -15,6 +15,10 @@ type SettingsPayload = {
     botWhatsappNumber: string;
     lipaNamba: string;
     lipaNambaName: string;
+    snippeApiKey: string;
+    snippeWebhookSecret: string;
+    paymentProvider: "SNIPPE" | "MANUAL";
+    snippeWebhookUrl: string;
     botUrl: string;
   };
   bot: {
@@ -43,7 +47,14 @@ export default function AdminWhatsAppPage() {
   const [payload, setPayload] = useState<SettingsPayload | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [form, setForm] = useState({ adminWhatsappNumber: "", lipaNamba: "", lipaNambaName: "" });
+  const [form, setForm] = useState({
+    adminWhatsappNumber: "",
+    snippeApiKey: "",
+    snippeWebhookSecret: "",
+  });
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [showWebhookSecret, setShowWebhookSecret] = useState(false);
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -55,8 +66,8 @@ export default function AdminWhatsAppPage() {
     if (syncForm) {
       setForm({
         adminWhatsappNumber: data.settings.adminWhatsappNumber,
-        lipaNamba: data.settings.lipaNamba,
-        lipaNambaName: data.settings.lipaNambaName,
+        snippeApiKey: data.settings.snippeApiKey ?? "",
+        snippeWebhookSecret: data.settings.snippeWebhookSecret ?? "",
       });
       setFormDirty(false);
     }
@@ -287,36 +298,102 @@ export default function AdminWhatsAppPage() {
             />
           </div>
 
-          <div className="admin-crud-form__field">
-            <label className="admin-crud-form__label" htmlFor="wa-lipa">
-              {t("lipaNambaLabel")}
-            </label>
-            <input
-              id="wa-lipa"
-              className="admin-crud-form__input"
-              value={form.lipaNamba}
-              onChange={(e) => {
-                setFormDirty(true);
-                setForm({ ...form, lipaNamba: e.target.value });
-              }}
-              placeholder="123456"
-            />
+          <div className="admin-crud-form__field admin-crud-form__field--full">
+            <p className="admin-wa-panel-note admin-wa-panel-note--strong">
+              {t("snippeSectionTitle")}
+            </p>
+            <p className="admin-wa-panel-note">
+              {payload?.settings.paymentProvider === "SNIPPE"
+                ? `✅ ${t("snippeActive")}`
+                : `⚠️ ${t("snippeInactive")}`}
+            </p>
           </div>
 
-          <div className="admin-crud-form__field">
-            <label className="admin-crud-form__label" htmlFor="wa-lipa-name">
-              {t("lipaNambaNameLabel")}
+          <div className="admin-crud-form__field admin-crud-form__field--full">
+            <label className="admin-crud-form__label" htmlFor="wa-snippe-key">
+              {t("snippeApiKeyLabel")}
             </label>
-            <input
-              id="wa-lipa-name"
-              className="admin-crud-form__input"
-              value={form.lipaNambaName}
-              onChange={(e) => {
-                setFormDirty(true);
-                setForm({ ...form, lipaNambaName: e.target.value });
-              }}
-              placeholder="MONANA"
-            />
+            <div className="admin-secret-row">
+              <input
+                id="wa-snippe-key"
+                className="admin-crud-form__input"
+                type={showApiKey ? "text" : "password"}
+                autoComplete="off"
+                spellCheck={false}
+                value={form.snippeApiKey}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setForm({ ...form, snippeApiKey: e.target.value });
+                }}
+                placeholder="snp_live_…"
+              />
+              <button
+                type="button"
+                className="admin-btn secondary sm"
+                onClick={() => setShowApiKey((v) => !v)}
+              >
+                {showApiKey ? t("hideSecret") : t("showSecret")}
+              </button>
+            </div>
+            <p className="admin-wa-panel-note">{t("snippeApiKeyHint")}</p>
+          </div>
+
+          <div className="admin-crud-form__field admin-crud-form__field--full">
+            <label className="admin-crud-form__label" htmlFor="wa-snippe-secret">
+              {t("snippeWebhookSecretLabel")}
+            </label>
+            <div className="admin-secret-row">
+              <input
+                id="wa-snippe-secret"
+                className="admin-crud-form__input"
+                type={showWebhookSecret ? "text" : "password"}
+                autoComplete="off"
+                spellCheck={false}
+                value={form.snippeWebhookSecret}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setForm({ ...form, snippeWebhookSecret: e.target.value });
+                }}
+                placeholder="whsec_…"
+              />
+              <button
+                type="button"
+                className="admin-btn secondary sm"
+                onClick={() => setShowWebhookSecret((v) => !v)}
+              >
+                {showWebhookSecret ? t("hideSecret") : t("showSecret")}
+              </button>
+            </div>
+            <p className="admin-wa-panel-note">{t("snippeWebhookSecretHint")}</p>
+          </div>
+
+          <div className="admin-crud-form__field admin-crud-form__field--full">
+            <label className="admin-crud-form__label" htmlFor="wa-snippe-webhook">
+              {t("snippeWebhookUrlLabel")}
+            </label>
+            <div className="admin-secret-row">
+              <input
+                id="wa-snippe-webhook"
+                className="admin-crud-form__input"
+                readOnly
+                value={payload?.settings.snippeWebhookUrl ?? ""}
+              />
+              <button
+                type="button"
+                className="admin-btn secondary sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(payload?.settings.snippeWebhookUrl ?? "");
+                    setCopiedWebhook(true);
+                    setTimeout(() => setCopiedWebhook(false), 2000);
+                  } catch {
+                    /* clipboard unavailable */
+                  }
+                }}
+              >
+                {copiedWebhook ? "✓" : t("copyValue")}
+              </button>
+            </div>
           </div>
 
           <div className="admin-crud-form__actions admin-crud-form__field--full">

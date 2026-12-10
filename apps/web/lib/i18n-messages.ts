@@ -904,6 +904,31 @@ export const UI_MESSAGES = {
 
   // ── Payment page ──
   payTitle: { en: "Pay with Lipa Namba", sw: "Lipa kwa Lipa Namba" },
+  payMobileTitle: { en: "Pay with mobile money", sw: "Lipa kwa mobile money" },
+  payPhoneTitle: { en: "Confirm your payment number", sw: "Thibitisha namba ya malipo" },
+  payPhoneSub: {
+    en: "We'll send a payment request (USSD push) to this number. Enter your mobile-money PIN on your phone to confirm.",
+    sw: "Tutatuma ombi la malipo (USSD push) kwenye namba hii. Ingiza PIN ya mobile money kwenye simu yako kuthibitisha.",
+  },
+  payPhoneLabel: { en: "Mobile money number", sw: "Namba ya mobile money" },
+  payPhonePlaceholder: { en: "07XX XXX XXX", sw: "07XX XXX XXX" },
+  paySendPush: { en: "Send payment request", sw: "Tuma ombi la malipo" },
+  paySendingPush: { en: "Sending request…", sw: "Inatuma ombi…" },
+  payPushSentTitle: { en: "Payment request sent", sw: "Ombi la malipo limetumwa" },
+  payPushSentSub: {
+    en: "Check your phone — enter your PIN to approve the payment. This page updates automatically.",
+    sw: "Angalia simu yako — ingiza PIN kuthibitisha malipo. Ukurasa huu unajisasisha kiotomatiki.",
+  },
+  payPushPhone: { en: "Number", sw: "Namba" },
+  payPushAmount: { en: "Amount", sw: "Kiasi" },
+  payPushWaiting: { en: "Waiting for confirmation from your phone…", sw: "Tunasubiri uthibitisho kutoka kwenye simu yako…" },
+  payPushFailed: {
+    en: "The payment was not completed. You can try again.",
+    sw: "Malipo hayakukamilika. Unaweza kujaribu tena.",
+  },
+  payRetry: { en: "Try again", sw: "Jaribu tena" },
+  payChangePhone: { en: "Use another number", sw: "Tumia namba nyingine" },
+  payPhoneInvalid: { en: "Enter a valid phone number (e.g. 0754 123 456).", sw: "Weka namba sahihi ya simu (mf. 0754 123 456)." },
   payBeforeOrderSaved: {
     en: "Complete payment to place your order",
     sw: "Maliza malipo ili oda iingie mfumoni",

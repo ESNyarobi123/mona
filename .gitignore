@@ -43,3 +43,6 @@ docker/nginx/certbot-www/*
 
 # Local Docker Desktop env
 .env.docker
+
+# local Snippe test harness
+.test/

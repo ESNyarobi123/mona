@@ -299,3 +299,169 @@ export async function listPayments(
   ]);
   return paginatedResult(items, total, page, limit);
 }
+
+// ===================== SNIPPE / GATEWAY PAYMENTS =====================
+
+export {
+  SNIPPE_API_VERSION,
+  SNIPPE_DEFAULT_BASE_URL,
+  createSnippeMobilePayment,
+  getSnippePayment,
+  isSnippeConfigured,
+  mapSnippeStatus,
+  parseSnippeWebhookEvent,
+  pushSnippePayment,
+  snippeIdempotencyKey,
+  snippePhone,
+  verifySnippeWebhookSignature,
+  type SnippePayment,
+  type SnippeWebhookEvent,
+} from "./snippe";
+
+const GATEWAY_PROVIDER = "SNIPPE";
+
+/** Ensure an Order has a pending SNIPPE Payment row (re-used when retrying). */
+export async function prepareSnippeOrderPayment(orderId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { payment: true } });
+  if (!order) throw new Error("Oda haipatikani");
+  if (order.status === "CANCELLED") throw new Error("Oda hii ilifutwa");
+  if (
+    order.paymentTiming === "PAY_ON_DELIVERY" &&
+    !["ON_THE_WAY", "DELIVERED"].includes(order.status)
+  ) {
+    throw new Error("Omba kulipia baada ya kupokea mzigo wako");
+  }
+  if (order.payment?.status === "PAID") return order.payment;
+
+  if (order.payment) {
+    return prisma.payment.update({
+      where: { id: order.payment.id },
+      data: {
+        method: "SNIPPE",
+        provider: GATEWAY_PROVIDER,
+        status: "PENDING",
+        failureReason: null,
+      },
+    });
+  }
+
+  return prisma.payment.create({
+    data: {
+      orderId: order.id,
+      userId: order.userId,
+      amount: order.total,
+      method: "SNIPPE",
+      provider: GATEWAY_PROVIDER,
+      status: "PENDING",
+      reference: genOrderRef(),
+    },
+  });
+}
+
+/** Mark a CheckoutIntent as paying through SNIPPE (accepts retries). */
+export async function prepareSnippeIntentPayment(intentId: string) {
+  const intent = await prisma.checkoutIntent.findUnique({ where: { id: intentId } });
+  if (!intent) throw new Error("Checkout haipatikani");
+  if (intent.consumedAt) throw new Error("Malipo tayari yamewasilishwa");
+  if (intent.expiresAt <= new Date()) {
+    throw new Error("Muda wa malipo umepita. Tengeneza oda mpya.");
+  }
+  return prisma.checkoutIntent.update({
+    where: { id: intentId },
+    data: { paymentProvider: GATEWAY_PROVIDER, failureReason: null },
+  });
+}
+
+export async function attachSnippeReferenceToOrder(
+  paymentId: string,
+  input: { providerReference: string; payerPhone: string }
+) {
+  return prisma.payment.update({
+    where: { id: paymentId },
+    data: {
+      provider: GATEWAY_PROVIDER,
+      providerReference: input.providerReference,
+      payerPhone: input.payerPhone,
+    },
+  });
+}
+
+export async function attachSnippeReferenceToIntent(
+  intentId: string,
+  input: { providerReference: string; payerPhone: string }
+) {
+  return prisma.checkoutIntent.update({
+    where: { id: intentId },
+    data: {
+      paymentProvider: GATEWAY_PROVIDER,
+      providerReference: input.providerReference,
+      payerPhone: input.payerPhone,
+    },
+  });
+}
+
+export async function findPaymentByProviderReference(reference: string) {
+  return prisma.payment.findUnique({
+    where: { providerReference: reference },
+    include: {
+      order: { select: { id: true, module: true, total: true, status: true, paymentTiming: true } },
+      user: { select: { id: true, name: true, phone: true, locale: true } },
+    },
+  });
+}
+
+export async function findIntentByProviderReference(reference: string) {
+  return prisma.checkoutIntent.findFirst({
+    where: { providerReference: reference },
+    include: { user: { select: { id: true, name: true, phone: true, locale: true } } },
+  });
+}
+
+/** Pending gateway payments worth polling (Snippe expires payments after 4h). */
+export async function listPendingSnippePayments(maxAgeHours = 6) {
+  return prisma.payment.findMany({
+    where: {
+      provider: GATEWAY_PROVIDER,
+      status: "PENDING",
+      providerReference: { not: null },
+      createdAt: { gte: new Date(Date.now() - maxAgeHours * 3600_000) },
+    },
+    select: { id: true, orderId: true, providerReference: true, status: true },
+    take: 50,
+  });
+}
+
+export async function listPendingSnippeIntents(maxAgeHours = 6) {
+  return prisma.checkoutIntent.findMany({
+    where: {
+      paymentProvider: GATEWAY_PROVIDER,
+      providerReference: { not: null },
+      consumedAt: null,
+      expiresAt: { gt: new Date() },
+      createdAt: { gte: new Date(Date.now() - maxAgeHours * 3600_000) },
+    },
+    select: { id: true, providerReference: true },
+    take: 50,
+  });
+}
+
+export async function markSnippePaymentFailure(paymentId: string, reason?: string | null) {
+  return prisma.payment.update({
+    where: { id: paymentId },
+    data: { status: "FAILED", failureReason: reason ?? null },
+  });
+}
+
+export async function markSnippePaymentPaid(paymentId: string, paidAt?: Date) {
+  return prisma.payment.update({
+    where: { id: paymentId },
+    data: { status: "PAID", paidAt: paidAt ?? new Date(), failureReason: null },
+  });
+}
+
+export async function markSnippeIntentFailure(intentId: string, reason?: string | null) {
+  return prisma.checkoutIntent.update({
+    where: { id: intentId },
+    data: { failureReason: reason ?? null },
+  });
+}
