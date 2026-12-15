@@ -110,7 +110,8 @@ const persistQueues = new Map<string, Promise<unknown>>();
 
 function enqueuePersist(phone: string, task: () => Promise<void>): void {
   const prev = persistQueues.get(phone) ?? Promise.resolve();
-  const next = prev.then(task);
+  // Recover from a previous failure so one transient error never blocks later writes.
+  const next = prev.catch(() => undefined).then(task);
   persistQueues.set(phone, next);
   next.catch((err: unknown) => {
     console.warn(

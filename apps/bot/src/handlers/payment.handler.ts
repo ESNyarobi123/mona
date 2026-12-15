@@ -160,6 +160,8 @@ export async function finishPaymentProof(phone: string, reference: string, reply
     orderId: undefined,
     intentId: undefined,
     paymentId: undefined,
+    paymentProvider: undefined,
+    payAmount: undefined,
     membershipMode: false,
     activeSubscriptionId: undefined,
     groceryPackages: undefined,

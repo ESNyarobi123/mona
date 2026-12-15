@@ -105,8 +105,14 @@ function scheduleReconnect(clearSession: boolean, delayMs = TRANSIENT_BASE_MS): 
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     void (async () => {
-      if (clearSession) await clearAuthSession();
-      await connectWhatsApp(messageHandler!);
+      try {
+        if (clearSession) await clearAuthSession();
+        await connectWhatsApp(messageHandler!);
+      } catch (err) {
+        // Never let a failed reconnect become an unhandled rejection/crash loop.
+        console.error("[bot] reconnect attempt failed:", err);
+        scheduleReconnect(clearSession, nextBackoffDelay(clearSession));
+      }
     })();
   }, delayMs);
 }
