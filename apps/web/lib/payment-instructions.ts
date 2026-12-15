@@ -12,8 +12,8 @@ export async function buildLipaPaymentInstructions(amount: number, paymentToken:
   const amountLabel = formatTZS(amount);
   const steps =
     locale === "sw"
-      ? `Lipa ${amountLabel} kwa Lipa Namba ${lipa} (${lipaName}), kisha weka reference ya M-Pesa hapa chini.`
-      : `Pay ${amountLabel} to Lipa Namba ${lipa} (${lipaName}), then enter your M-Pesa reference below.`;
+      ? `Lipa ${amountLabel} kwa namba ya malipo ${lipa} (${lipaName}), kisha weka reference ya M-Pesa hapa chini.`
+      : `Pay ${amountLabel} to payment number ${lipa} (${lipaName}), then enter your M-Pesa reference below.`;
 
   const qrPayload = buildLipaNambaQrPayload(lipa);
   const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 280, margin: 2, errorCorrectionLevel: "M" });

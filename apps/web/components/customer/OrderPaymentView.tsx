@@ -515,7 +515,7 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
               {payInfo.qrDataUrl ? (
                 <img
                   src={payInfo.qrDataUrl}
-                  alt={`QR Lipa Namba ${payInfo.instructions.lipaNamba}`}
+                  alt={`QR ${t("payNumberLabel")} ${payInfo.instructions.lipaNamba}`}
                   className="payment-qr"
                   width={280}
                   height={280}
@@ -526,7 +526,7 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
 
             <div className="payment-lipa">
               <div className="payment-lipa__row">
-                <span className="payment-lipa__label">Lipa Namba</span>
+                <span className="payment-lipa__label">{t("payNumberLabel")}</span>
                 <strong className="payment-lipa__number">{payInfo.instructions.lipaNamba}</strong>
               </div>
               <div className="payment-lipa__row">

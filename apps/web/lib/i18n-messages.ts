@@ -912,8 +912,9 @@ export const UI_MESSAGES = {
   cannotChange: { en: "Cannot be changed", sw: "Haiwezi kubadilishwa" },
 
   // ── Payment page ──
-  payTitle: { en: "Pay with Lipa Namba", sw: "Lipa kwa Lipa Namba" },
+  payTitle: { en: "Manual payment", sw: "Malipo ya mkono" },
   payMobileTitle: { en: "Pay with mobile money", sw: "Lipa kwa mobile money" },
+  payNumberLabel: { en: "Payment number", sw: "Namba ya malipo" },
   payPhoneTitle: { en: "Confirm your payment number", sw: "Thibitisha namba ya malipo" },
   payPhoneSub: {
     en: "We'll send a payment request (USSD push) to this number. Enter your mobile-money PIN on your phone to confirm.",
@@ -962,7 +963,7 @@ export const UI_MESSAGES = {
   scanHint: { en: "Open M-Pesa / bank → Pay by number → scan", sw: "Fungua M-Pesa / benki → Lipa kwa namba → skani" },
   lipaName: { en: "Name", sw: "Jina" },
   amount: { en: "Amount", sw: "Kiasi" },
-  copyLipaNumber: { en: "Copy Lipa Namba number", sw: "Nakili namba ya Lipa Namba" },
+  copyLipaNumber: { en: "Copy payment number", sw: "Nakili namba ya malipo" },
   afterPayHint: {
     en: "Once paid, enter your transaction reference (from SMS or M-Pesa) — like on WhatsApp: nimelipa ABC123",
     sw: "Ukishalipa, andika reference ya muamala (namba uliyopokea kwenye SMS au ujumbe wa M-Pesa) — kama kwenye WhatsApp: nimelipa ABC123",
