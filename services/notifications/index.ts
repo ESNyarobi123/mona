@@ -290,6 +290,23 @@ export async function notifyCustomerSocialOrderQuote(params: {
   return notifyCustomer(params.phone, text);
 }
 
+/** Customer: admin rejected a Special Order — include the reason they gave. */
+export async function notifyCustomerSocialOrderRejected(params: {
+  phone: string;
+  dishName?: string | null;
+  reason: string;
+  locale?: string | null;
+}) {
+  const reason = params.reason.trim();
+  const dish = params.dishName?.trim() ? ` (${params.dishName.trim()})` : "";
+  const locale = params.locale === "en" ? "en" : "sw";
+  const text =
+    locale === "en"
+      ? `❌ Your Special Order${dish} has been rejected.\nReason: ${reason}`
+      : `❌ Order yako ya special${dish} imekataliwa.\nSababu: ${reason}`;
+  return notifyCustomer(params.phone, text);
+}
+
 export async function notifyAdminCateringRequest(params: {
   id: string;
   kind: "PACKAGE" | "CUSTOM_QUOTE";

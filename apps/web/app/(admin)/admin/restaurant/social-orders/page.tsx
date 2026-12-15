@@ -45,6 +45,9 @@ export default function AdminSocialOrdersPage() {
   const [success, setSuccess] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [quoteDraft, setQuoteDraft] = useState<Record<string, string>>({});
+  const [rejectTarget, setRejectTarget] = useState<SocialOrder | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectError, setRejectError] = useState("");
 
   function load() {
     setLoading(true);
@@ -88,16 +91,55 @@ export default function AdminSocialOrdersPage() {
     }
   }
 
-  async function updateStatus(id: string, next: string) {
+  async function updateStatus(id: string, next: string, adminNote?: string): Promise<string | null> {
     setBusyId(id);
     setError("");
     try {
-      await apiPatch(`/api/restaurant/social-orders/${id}`, { status: next });
+      await apiPatch(`/api/restaurant/social-orders/${id}`, {
+        status: next,
+        ...(adminNote !== undefined ? { adminNote } : {}),
+      });
       load();
+      return null;
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("error"));
+      const message = e instanceof Error ? e.message : t("error");
+      setError(message);
+      return message;
     } finally {
       setBusyId(null);
+    }
+  }
+
+  function openReject(row: SocialOrder) {
+    setRejectTarget(row);
+    setRejectReason("");
+    setRejectError("");
+    setError("");
+  }
+
+  function closeReject() {
+    if (busyId) return;
+    setRejectTarget(null);
+    setRejectReason("");
+    setRejectError("");
+  }
+
+  async function submitReject() {
+    if (!rejectTarget) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      setRejectError(t("socialOrderRejectReasonRequired"));
+      return;
+    }
+    setRejectError("");
+    setSuccess("");
+    const failure = await updateStatus(rejectTarget.id, "REJECTED", reason);
+    if (!failure) {
+      setSuccess(t("socialOrderRejected"));
+      setRejectTarget(null);
+      setRejectReason("");
+    } else {
+      setRejectError(failure);
     }
   }
 
@@ -191,6 +233,14 @@ export default function AdminSocialOrdersPage() {
                         </td>
                         <td>
                           <StatusBadge status={row.status} />
+                          {row.status === "REJECTED" && row.adminNote ? (
+                            <>
+                              <br />
+                              <small data-testid="social-order-reject-reason-display">
+                                {t("socialOrderReasonShort")}: {row.adminNote}
+                              </small>
+                            </>
+                          ) : null}
                           {row.orderId ? (
                             <>
                               <br />
@@ -244,9 +294,12 @@ export default function AdminSocialOrdersPage() {
                               <button
                                 key={next}
                                 type="button"
-                                className="admin-btn sm secondary"
+                                className={`admin-btn sm ${next === "REJECTED" ? "danger" : "secondary"}`}
                                 disabled={busyId === row.id}
-                                onClick={() => updateStatus(row.id, next)}
+                                data-testid={next === "REJECTED" ? "social-order-reject" : undefined}
+                                onClick={() =>
+                                  next === "REJECTED" ? openReject(row) : updateStatus(row.id, next)
+                                }
                               >
                                 {next}
                               </button>
@@ -261,6 +314,79 @@ export default function AdminSocialOrdersPage() {
             </div>
           )}
         </AdminPanel>
+      ) : null}
+
+      {rejectTarget ? (
+        <div className="admin-modal-overlay" onClick={closeReject}>
+          <div
+            className="admin-modal admin-modal--wide"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="social-order-reject-title"
+            data-testid="social-order-reject-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="admin-modal__head">
+              <div>
+                <h2 id="social-order-reject-title">{t("socialOrderRejectTitle")}</h2>
+                <p className="admin-modal__sub">
+                  {rejectTarget.dishName} · {rejectTarget.user.name?.trim() || rejectTarget.user.phone}
+                </p>
+              </div>
+            </header>
+
+            <div className="admin-order-detail">
+              <p className="admin-crud-form__hint">{t("socialOrderRejectDesc")}</p>
+
+              <div className="admin-crud-form__field admin-crud-form__field--full">
+                <label className="admin-crud-form__label" htmlFor="social-order-reject-reason">
+                  {t("socialOrderRejectReasonLabel")}
+                </label>
+                <textarea
+                  id="social-order-reject-reason"
+                  className="admin-crud-form__input admin-crud-form__textarea"
+                  rows={4}
+                  value={rejectReason}
+                  onChange={(e) => {
+                    setRejectReason(e.target.value);
+                    if (rejectError) setRejectError("");
+                  }}
+                  placeholder={t("socialOrderRejectReasonPlaceholder")}
+                  aria-required="true"
+                  required
+                  data-testid="social-order-reject-reason"
+                />
+              </div>
+
+              {rejectError ? (
+                <p className="admin-error" data-testid="social-order-reject-error">
+                  {rejectError}
+                </p>
+              ) : null}
+
+              <div className="admin-order-detail__actions" style={{ marginTop: "1rem" }}>
+                <button
+                  type="button"
+                  className="admin-btn danger"
+                  disabled={busyId === rejectTarget.id}
+                  onClick={submitReject}
+                  data-testid="social-order-reject-confirm"
+                >
+                  {t("socialOrderRejectConfirm")}
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn secondary"
+                  disabled={busyId === rejectTarget.id}
+                  onClick={closeReject}
+                  data-testid="social-order-reject-cancel"
+                >
+                  {t("socialOrderRejectCancel")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

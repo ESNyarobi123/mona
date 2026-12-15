@@ -44,3 +44,23 @@ const ORDER_PROGRESS: Record<string, number> = {
 export function orderProgress(status: string) {
   return ORDER_PROGRESS[status] ?? 30;
 }
+
+export function paymentMethodLabel(method: string | null | undefined) {
+  if (!method) return "—";
+  switch (method) {
+    case "MANUAL_LIPA_NAMBA":
+      return "Lipa Namba";
+    case "SNIPPE":
+      return "Snippe";
+    case "QR":
+      return "QR";
+    case "ZENOPAY":
+      return "ZenoPay";
+    case "FLUTTERWAVE":
+      return "Flutterwave";
+    case "WALLET":
+      return "Wallet";
+    default:
+      return method.replace(/_/g, " ");
+  }
+}

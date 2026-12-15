@@ -158,7 +158,16 @@ export function CustomOrderRequestsView() {
                   <p className="custom-order-request-card__meta">💬 {row.specialRequirements}</p>
                 ) : null}
                 {row.address ? <p className="custom-order-request-card__meta">📍 {row.address}</p> : null}
-                {row.adminNote ? <p className="custom-order-request-card__meta">📝 {row.adminNote}</p> : null}
+                {row.status === "REJECTED" && row.adminNote ? (
+                  <p
+                    className="custom-order-request-card__meta custom-order-request-card__reason"
+                    data-testid="custom-order-reject-reason"
+                  >
+                    <strong>{t("customOrderRejectReason")}:</strong> {row.adminNote}
+                  </p>
+                ) : row.adminNote ? (
+                  <p className="custom-order-request-card__meta">📝 {row.adminNote}</p>
+                ) : null}
                 {row.quotedPrice != null ? (
                   <p className="custom-order-request-card__price">
                     {t("customOrderQuotedPrice")}: {formatMoney(Number(row.quotedPrice))}

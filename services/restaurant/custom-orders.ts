@@ -394,11 +394,16 @@ export async function updateCustomOrderStatus(
     throw new Error(`Huwezi kubadilisha status kutoka ${existing.status} kwenda ${data.status}`);
   }
 
+  const note = data.adminNote?.trim() || null;
+  if (data.status === "REJECTED" && !note) {
+    throw new Error("Tafadhali eleza sababu ya kukataa oda hii");
+  }
+
   return prisma.restaurantCustomOrder.update({
     where: { id },
     data: {
       status: data.status,
-      ...(data.adminNote !== undefined ? { adminNote: data.adminNote?.trim() || null } : {}),
+      ...(data.adminNote !== undefined || data.status === "REJECTED" ? { adminNote: note } : {}),
     },
     include: {
       user: { select: { id: true, name: true, phone: true, locale: true } },

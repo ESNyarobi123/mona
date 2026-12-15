@@ -271,7 +271,12 @@ export async function getUserOrders(
   if (!params?.page && !params?.limit) {
     return prisma.order.findMany({
       where,
-      include: { items: true, payment: true, kitchenQueue: true },
+      include: {
+        items: true,
+        payment: true,
+        kitchenQueue: true,
+        subscription: { include: { package: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -283,7 +288,12 @@ export async function getUserOrders(
       where,
       skip,
       take: limit,
-      include: { items: true, payment: true, kitchenQueue: true },
+      include: {
+        items: true,
+        payment: true,
+        kitchenQueue: true,
+        subscription: { include: { package: true } },
+      },
       orderBy: { createdAt: "desc" },
     }),
     prisma.order.count({ where }),
@@ -324,6 +334,8 @@ export async function listOrders(
     payment: true,
     user: { select: { id: true, name: true, phone: true } },
     kitchenQueue: true,
+    subscription: { include: { package: true } },
+    deliveryZone: true,
   };
 
   if (!params?.page && !params?.limit) {

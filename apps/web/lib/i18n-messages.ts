@@ -542,6 +542,7 @@ export const UI_MESSAGES = {
     sw: "Bado hujatuma ombi la Special Orders. Tuma ombi tukutumie bei.",
   },
   customOrderQuotedPrice: { en: "Quoted price", sw: "Bei uliyotumiwa" },
+  customOrderRejectReason: { en: "Reason", sw: "Sababu" },
   customOrderStatusPending: { en: "Awaiting price", sw: "Inasubiri bei" },
   customOrderStatusQuoted: { en: "Quoted — pay to start cooking", sw: "Bei imetumwa — lipa ili kuanza kupika" },
   customOrderStatusAwaitingPayConfirm: {

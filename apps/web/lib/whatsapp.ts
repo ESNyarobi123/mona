@@ -6,6 +6,7 @@ export {
   notifyAdminNewOrder,
   notifyAdminCustomOrder,
   notifyCustomerSocialOrderQuote,
+  notifyCustomerSocialOrderRejected,
   notifyAdminCateringRequest,
   notifyCustomerCateringQuote,
   notifyAdminPaymentSubmitted,
