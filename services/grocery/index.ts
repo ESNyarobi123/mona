@@ -6,6 +6,7 @@ import {
   processDueSubscriptions,
   createSubscriptionDelivery,
   computeNextRunAt,
+  getSubscriptionCycleInfo,
 } from "./subscription-engine";
 import { findSubscriptionPendingPayment } from "./subscription-pending";
 
@@ -19,6 +20,7 @@ export {
   pauseSubscription,
   updateSubscriptionBasket,
   getUpcomingDelivery,
+  getSubscriptionCycleInfo,
   computeNextRunAt,
   computeSubscriptionPrice,
   isBeforeOrderCutoff,
@@ -27,6 +29,7 @@ export {
   pricingForPackageBasket,
   assertBasketMeetsPackageMinimums,
   resolveLineItemsWithTotal,
+  type SubscriptionCycleInfo,
 } from "./subscription-engine";
 
 export {
@@ -371,6 +374,7 @@ export async function listUserSubscriptions(userId: string) {
         sub.status === "PENDING_PAYMENT"
           ? await findSubscriptionPendingPayment(sub.id, userId)
           : null,
+      cycleInfo: await getSubscriptionCycleInfo(sub.id),
     }))
   );
 }
@@ -447,6 +451,39 @@ export async function updateSubscription(
 
 export async function cancelSubscription(id: string) {
   return updateSubscription(id, { status: "CANCELLED", nextRunAt: null });
+}
+
+/**
+ * Admin hard-delete for subscriptions that are already cancelled (or still
+ * waiting for their first payment). Historical orders are kept — only their
+ * link to the subscription is cleared. Active/paused subscriptions must be
+ * cancelled first.
+ */
+export async function deleteSubscription(id: string) {
+  const sub = await prisma.grocerySubscription.findUnique({
+    where: { id },
+    select: { id: true, status: true },
+  });
+  if (!sub) throw new Error("Usajili haupatikani");
+  if (sub.status === "ACTIVE" || sub.status === "PAUSED") {
+    throw new Error("Sitisha usajili kwanza kabla ya kufuta");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.checkoutIntent.updateMany({
+      where: {
+        consumedAt: null,
+        payload: { path: ["subscriptionId"], equals: id },
+      },
+      data: { expiresAt: new Date() },
+    });
+    await tx.order.updateMany({
+      where: { subscriptionId: id },
+      data: { subscriptionId: null },
+    });
+    await tx.grocerySubscription.delete({ where: { id } });
+    return { deleted: true, id };
+  });
 }
 
 export async function listSubscriptionsPaginated(params: {

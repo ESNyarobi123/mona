@@ -6330,6 +6330,71 @@
   flex-wrap: wrap;
 }
 
+.membership-basket-editor__search {
+  margin-bottom: 0.55rem;
+}
+
+.membership-basket-editor__search input,
+.enroll-basket-search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--mn-border);
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  background: var(--mn-bg-white);
+  color: var(--mn-text);
+}
+
+.membership-basket-editor__search input:focus,
+.enroll-basket-search input:focus {
+  outline: none;
+  border-color: var(--mn-orange);
+  box-shadow: 0 0 0 3px rgba(255, 107, 44, 0.14);
+}
+
+.enroll-basket-search {
+  margin-bottom: 0.65rem;
+}
+
+.membership-next-cycle {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--mn-border);
+  border-radius: 10px;
+  background: var(--mn-bg);
+}
+
+.membership-next-cycle--prompt {
+  border-color: var(--mn-orange);
+  background: rgba(255, 107, 44, 0.08);
+}
+
+.membership-next-cycle__prompt {
+  margin: 0 0 0.55rem;
+  font-weight: 700;
+  color: var(--mn-navy);
+}
+
+.membership-next-cycle__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.membership-next-cycle__offer {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--mn-orange);
+  border-radius: 10px;
+  background: rgba(255, 107, 44, 0.08);
+}
+
+.membership-next-cycle__offer p {
+  margin: 0 0 0.55rem;
+  font-weight: 600;
+}
+
 .membership-package-switch {
   margin-top: 0.9rem;
   border-top: 1px dashed var(--mn-border);

@@ -1,4 +1,13 @@
-import { prisma, publicUserSelect, Prisma, type Channel, type PackageKind, type SubscriptionFrequency } from "@monana/db";
+import {
+  prisma,
+  publicUserSelect,
+  Prisma,
+  type Channel,
+  type OrderStatus,
+  type PackageKind,
+  type SubscriptionFrequency,
+  type SubscriptionStatus,
+} from "@monana/db";
 import { createPaymentRequest } from "@monana/payment";
 import { MEMBERSHIP_PLANS } from "@monana/utils";
 import {
@@ -154,6 +163,200 @@ function deliveryItemsForSub(sub: {
   return parsePackageItems(sub.package.items);
 }
 
+type SubscriptionScheduleRow = {
+  frequency: SubscriptionFrequency;
+  preferredDayOfWeek: number | null;
+  preferredDayOfMonth: number | null;
+  secondaryDayOfMonth: number | null;
+  deliveriesPerMonth: number;
+};
+
+type SubscriptionCycleRow = SubscriptionScheduleRow & {
+  id: string;
+  status: SubscriptionStatus;
+  nextRunAt: Date | null;
+  nextDeliveryItems: unknown;
+  package: { orderCutoffHours: number };
+};
+
+type CycleOrderRow = {
+  id: string;
+  status: OrderStatus;
+  scheduledFor: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  payment: { status: string } | null;
+};
+
+export type SubscriptionCycleInfo = {
+  lastDeliveredOrderId: string | null;
+  lastDeliveredAt: string | null;
+  nextCycleRunAt: string | null;
+  nextCycleOrderId: string | null;
+  nextCyclePaymentStatus: string | null;
+  nextCyclePaid: boolean;
+  nextCycleEdited: boolean;
+  awaitingNextCycleDecision: boolean;
+  nextCycleEditable: boolean;
+  editableRunAt: string | null;
+};
+
+function orderCycleBase(order: {
+  scheduledFor: Date | null;
+  createdAt: Date;
+  updatedAt?: Date | null;
+}) {
+  return order.scheduledFor ?? order.updatedAt ?? order.createdAt;
+}
+
+function latestDeliveredOrder<T extends CycleOrderRow>(orders: T[]): T | null {
+  return (
+    orders
+      .filter((o) => o.status === "DELIVERED")
+      .sort((a, b) => orderCycleBase(b).getTime() - orderCycleBase(a).getTime())[0] ?? null
+  );
+}
+
+/** Next recurring delivery date after `from`, skipping dates already in the past. */
+function computeRecurringAfter(
+  sub: SubscriptionScheduleRow,
+  from: Date,
+  opts?: { notBefore?: Date }
+): Date {
+  let cursor = from;
+  let next = computeNextRunAt({ ...scheduleFromSubscription(sub), from: cursor });
+  const floor = opts?.notBefore;
+  if (floor) {
+    for (let i = 0; i < 12 && next <= floor; i++) {
+      cursor = next;
+      next = computeNextRunAt({ ...scheduleFromSubscription(sub), from: cursor });
+    }
+  }
+  return next;
+}
+
+/**
+ * The run date that basket edits should target. Before any delivery this is
+ * the subscription's nextRunAt (same as before). Once a delivery has been
+ * completed, edits move to the next cycle even if nextRunAt still points to
+ * the completed cycle.
+ */
+function resolveEditCycleRunAt(sub: SubscriptionCycleRow, orders: CycleOrderRow[]) {
+  const now = new Date();
+  const delivered = latestDeliveredOrder(orders);
+  if (!delivered) {
+    if (!sub.nextRunAt) {
+      return {
+        runAt: null as Date | null,
+        deliveredOrder: null as CycleOrderRow | null,
+        deliveredBase: null as Date | null,
+        advanceNextRunAt: false,
+      };
+    }
+    // Still within the chosen delivery day — same as before (may be locked by cutoff).
+    if (now.getTime() <= dayBounds(sub.nextRunAt).end.getTime()) {
+      return {
+        runAt: sub.nextRunAt,
+        deliveredOrder: null as CycleOrderRow | null,
+        deliveredBase: null as Date | null,
+        advanceNextRunAt: false,
+      };
+    }
+    // Delivery day passed without a delivered order — target the next cycle.
+    const next = computeRecurringAfter(sub, sub.nextRunAt, { notBefore: now });
+    return {
+      runAt: next,
+      deliveredOrder: null as CycleOrderRow | null,
+      deliveredBase: null as Date | null,
+      advanceNextRunAt: true,
+    };
+  }
+  const base = orderCycleBase(delivered);
+  const deliveredDayStart = dayBounds(base).start.getTime();
+  if (sub.nextRunAt && dayBounds(sub.nextRunAt).start.getTime() > deliveredDayStart) {
+    return {
+      runAt: sub.nextRunAt,
+      deliveredOrder: delivered,
+      deliveredBase: base,
+      advanceNextRunAt: false,
+    };
+  }
+  const next = computeRecurringAfter(sub, base, { notBefore: now });
+  return { runAt: next, deliveredOrder: delivered, deliveredBase: base, advanceNextRunAt: true };
+}
+
+function deriveCycleInfo(sub: SubscriptionCycleRow, orders: CycleOrderRow[]): SubscriptionCycleInfo {
+  const activeOrders = orders.filter((o) => o.status !== "CANCELLED");
+  const delivered = latestDeliveredOrder(activeOrders);
+  const deliveredBase = delivered ? orderCycleBase(delivered) : null;
+  const edit = resolveEditCycleRunAt(sub, activeOrders);
+
+  // Immediate cycle after the most recent completed delivery.
+  const nextCycleRunAt = deliveredBase
+    ? computeRecurringAfter(sub, deliveredBase)
+    : sub.nextRunAt;
+
+  let cycleOrder: CycleOrderRow | null = null;
+  if (nextCycleRunAt) {
+    const { start, end } = dayBounds(nextCycleRunAt);
+    const matches = activeOrders.filter((o) => {
+      const t = orderCycleBase(o).getTime();
+      return t >= start.getTime() && t <= end.getTime();
+    });
+    cycleOrder =
+      matches.find((o) => o.payment?.status === "PAID" || o.status === "DELIVERED") ??
+      matches[0] ??
+      null;
+  }
+
+  const isPaidOrDone = (order: CycleOrderRow) =>
+    order.payment?.status === "PAID" || order.status === "DELIVERED";
+
+  const paidAfterDelivered = deliveredBase
+    ? activeOrders.some(
+        (o) => orderCycleBase(o).getTime() > deliveredBase.getTime() && isPaidOrDone(o)
+      )
+    : false;
+
+  const nextCyclePaid = deliveredBase
+    ? paidAfterDelivered || Boolean(cycleOrder && isPaidOrDone(cycleOrder))
+    : Boolean(cycleOrder && isPaidOrDone(cycleOrder));
+
+  const nextCycleEdited = sub.nextDeliveryItems != null;
+  const awaitingNextCycleDecision =
+    sub.status === "ACTIVE" && Boolean(deliveredBase) && !nextCyclePaid && !nextCycleEdited;
+  const nextCycleEditable =
+    sub.status !== "CANCELLED" &&
+    edit.runAt != null &&
+    isBeforeOrderCutoff(edit.runAt, sub.package.orderCutoffHours);
+
+  return {
+    lastDeliveredOrderId: delivered?.id ?? null,
+    lastDeliveredAt: deliveredBase ? deliveredBase.toISOString() : null,
+    nextCycleRunAt: nextCycleRunAt ? nextCycleRunAt.toISOString() : null,
+    nextCycleOrderId: cycleOrder?.id ?? null,
+    nextCyclePaymentStatus: cycleOrder?.payment?.status ?? null,
+    nextCyclePaid,
+    nextCycleEdited,
+    awaitingNextCycleDecision,
+    nextCycleEditable,
+    editableRunAt: edit.runAt ? edit.runAt.toISOString() : null,
+  };
+}
+
+export async function getSubscriptionCycleInfo(subscriptionId: string) {
+  const sub = await prisma.grocerySubscription.findUnique({
+    where: { id: subscriptionId },
+    include: { package: true },
+  });
+  if (!sub) throw new Error("Usajili haupatikani");
+  const orders = await prisma.order.findMany({
+    where: { subscriptionId },
+    include: { payment: true },
+  });
+  return deriveCycleInfo(sub, orders as unknown as CycleOrderRow[]);
+}
+
 export async function resolveLineItemsWithTotal(items: PackageItem[]) {
   const lineItems = await resolvePackageLineItems(items);
   const subtotal = lineItems.reduce((sum, it) => sum + it.price * Number(it.quantity), 0);
@@ -299,7 +502,18 @@ export async function createSubscriptionPrepayOrder(
   if (!sub) throw new Error("Usajili haupatikani");
   if (sub.status === "CANCELLED") throw new Error("Usajili umesitishwa");
 
-  const scheduledFor = options?.scheduledFor ?? sub.nextRunAt ?? new Date();
+  let scheduledFor = options?.scheduledFor;
+  if (!scheduledFor) {
+    const orders = await prisma.order.findMany({
+      where: { subscriptionId },
+      include: { payment: true },
+    });
+    const edit = resolveEditCycleRunAt(
+      sub,
+      orders.filter((o) => o.status !== "CANCELLED") as unknown as CycleOrderRow[]
+    );
+    scheduledFor = edit.runAt ?? sub.nextRunAt ?? new Date();
+  }
 
   if (!options?.skipDuplicateCheck) {
     const existing = await findCycleOrder(sub.id, scheduledFor);
@@ -406,9 +620,21 @@ export async function getUpcomingDelivery(subscriptionId: string) {
   });
   if (!sub) throw new Error("Usajili haupatikani");
 
+  const orders = await prisma.order.findMany({
+    where: { subscriptionId },
+    include: { payment: true },
+  });
+  const typedOrders = orders as unknown as CycleOrderRow[];
+  const cycleInfo = deriveCycleInfo(sub, typedOrders);
+  const edit = resolveEditCycleRunAt(
+    sub,
+    typedOrders.filter((o) => o.status !== "CANCELLED")
+  );
+
   const cutoffHours = sub.package.orderCutoffHours;
-  const nextRunAt = sub.nextRunAt;
-  const canEditBasket = isBeforeOrderCutoff(nextRunAt, cutoffHours) && sub.status !== "CANCELLED";
+  const nextRunAt = edit.runAt ?? sub.nextRunAt;
+  const canEditBasket =
+    isBeforeOrderCutoff(nextRunAt, cutoffHours) && sub.status !== "CANCELLED";
   const items = deliveryItemsForSub(sub);
   const pricing = await pricingForDeliveryItems(sub, items);
 
@@ -433,6 +659,7 @@ export async function getUpcomingDelivery(subscriptionId: string) {
           paymentStatus: pendingOrder.payment?.status ?? null,
         }
       : null,
+    cycleInfo,
   };
 }
 
@@ -446,13 +673,23 @@ export async function updateSubscriptionBasket(subscriptionId: string, items: Pa
 
   parsePackageItems(items);
 
-  if (!isBeforeOrderCutoff(sub.nextRunAt, sub.package.orderCutoffHours)) {
+  const orders = await prisma.order.findMany({
+    where: { subscriptionId },
+    include: { payment: true },
+  });
+  const edit = resolveEditCycleRunAt(
+    sub,
+    orders.filter((o) => o.status !== "CANCELLED") as unknown as CycleOrderRow[]
+  );
+  const targetRunAt = edit.runAt;
+
+  if (!targetRunAt || !isBeforeOrderCutoff(targetRunAt, sub.package.orderCutoffHours)) {
     throw new Error("Muda wa kubadilisha kikapu umepita (siku ya kufunga order)");
   }
 
   await resolvePackageLineItems(items);
 
-  const pending = sub.nextRunAt ? await findCycleOrder(sub.id, sub.nextRunAt) : null;
+  const pending = await findCycleOrder(sub.id, targetRunAt);
   if (pending && pending.payment?.status === "PAID") {
     throw new Error("Malipo ya mzunguko huu yameshalipwa — huwezi kubadilisha kikapu");
   }
@@ -477,9 +714,19 @@ export async function updateSubscriptionBasket(subscriptionId: string, items: Pa
     }
   }
 
+  const staleNextRunAt =
+    edit.advanceNextRunAt ||
+    (edit.deliveredBase != null &&
+      (!sub.nextRunAt ||
+        dayBounds(sub.nextRunAt).start.getTime() <=
+          dayBounds(edit.deliveredBase).start.getTime()));
+
   return prisma.grocerySubscription.update({
     where: { id: subscriptionId },
-    data: { nextDeliveryItems: items },
+    data: {
+      nextDeliveryItems: items,
+      ...(staleNextRunAt ? { nextRunAt: targetRunAt } : {}),
+    },
   });
 }
 

@@ -61,6 +61,7 @@ export default function GrocerySubscriptionsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [runningDue, setRunningDue] = useState(false);
@@ -207,11 +208,33 @@ export default function GrocerySubscriptionsPage() {
   async function cancelSub(s: Sub) {
     const name = s.user.name ?? s.user.phone;
     if (!window.confirm(tf("cancelSubscriptionConfirm", { name }))) return;
+    setError("");
+    setSuccess("");
     try {
-      await apiDelete(`/api/grocery/subscriptions/${s.id}`);
+      if (s.status === "PENDING_PAYMENT") {
+        await apiPost(`/api/grocery/subscriptions/${s.id}/cancel-pending`, {});
+      } else {
+        await apiPost(`/api/grocery/subscriptions/${s.id}/cancel`, {});
+      }
+      setSuccess(t("subscriptionCancelled"));
       load();
     } catch (e) {
-      alert(e instanceof Error ? e.message : t("error"));
+      setError(e instanceof Error ? e.message : t("error"));
+    }
+  }
+
+  async function deleteSub(s: Sub) {
+    const name = s.user.name ?? s.user.phone;
+    if (!window.confirm(tf("deleteSubscriptionConfirm", { name }))) return;
+    setError("");
+    setSuccess("");
+    try {
+      await apiDelete(`/api/grocery/subscriptions/${s.id}`);
+      setSuccess(t("subscriptionDeleted"));
+      setTimeout(() => setSuccess(""), 4000);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("error"));
     }
   }
 
@@ -296,6 +319,7 @@ export default function GrocerySubscriptionsPage() {
       </AdminPanel>
 
       {error && <p className="admin-error">{error}</p>}
+      {success && <p className="admin-success">{success}</p>}
 
       <AdminPanel title={t("subscriptions")} badge={`${filteredSubs.length}`}>
         {subs.length === 0 ? (
@@ -353,9 +377,20 @@ export default function GrocerySubscriptionsPage() {
                             {t("deliverNow")}
                           </button>
                         ) : null}
-                        <button type="button" className="admin-btn sm danger" onClick={() => cancelSub(s)}>
-                          {t("cancelSubscription")}
-                        </button>
+                        {s.status === "CANCELLED" ? (
+                          <button
+                            type="button"
+                            className="admin-btn sm danger"
+                            onClick={() => deleteSub(s)}
+                            data-testid={`delete-subscription-${s.id}`}
+                          >
+                            {t("deleteSubscription")}
+                          </button>
+                        ) : (
+                          <button type="button" className="admin-btn sm danger" onClick={() => cancelSub(s)}>
+                            {t("cancelSubscription")}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

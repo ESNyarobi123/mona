@@ -801,6 +801,13 @@ export const ADMIN_MESSAGES = {
     en: "Cancel subscription for {name}?",
     sw: "Sitisha usajili wa {name}?",
   },
+  subscriptionCancelled: { en: "Subscription cancelled", sw: "Usajili umesitishwa" },
+  deleteSubscription: { en: "Delete", sw: "Futa" },
+  deleteSubscriptionConfirm: {
+    en: "Permanently delete subscription for {name}? Past orders are kept.",
+    sw: "Futa kabisa usajili wa {name}? Oda zilizopita zitaendelea kuhifadhiwa.",
+  },
+  subscriptionDeleted: { en: "Subscription deleted", sw: "Usajili umefutwa" },
   deliveryOrderCreated: { en: "Delivery order created", sw: "Oda ya utoaji imetengenezwa" },
   schedule: { en: "Schedule", sw: "Ratiba" },
   nextDelivery: { en: "Next", sw: "Ijayo" },

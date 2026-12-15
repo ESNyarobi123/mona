@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiGet, apiPatch, apiPost, getStoredUser } from "../../lib/admin-api";
 import { formatDate } from "../../lib/format";
 import { SUB_STATUS_I18N } from "../../lib/customer-i18n";
@@ -24,6 +24,19 @@ type PendingPayment =
       amount: string | null;
     };
 
+type CycleInfo = {
+  lastDeliveredOrderId: string | null;
+  lastDeliveredAt: string | null;
+  nextCycleRunAt: string | null;
+  nextCycleOrderId: string | null;
+  nextCyclePaymentStatus: string | null;
+  nextCyclePaid: boolean;
+  nextCycleEdited: boolean;
+  awaitingNextCycleDecision: boolean;
+  nextCycleEditable: boolean;
+  editableRunAt: string | null;
+};
+
 type Subscription = {
   id: string;
   status: string;
@@ -34,10 +47,19 @@ type Subscription = {
   preferredDayOfMonth: number | null;
   package?: { id: string; name: string; kind: string };
   pendingPayment?: PendingPayment | null;
+  cycleInfo?: CycleInfo | null;
 };
 
 type Setup = {
-  products: { id: string; name: string; price: number | string; unit: string; inStock?: boolean }[];
+  products: {
+    id: string;
+    name: string;
+    description?: string | null;
+    price: number | string;
+    unit: string;
+    inStock?: boolean;
+    category?: { name?: string | null } | null;
+  }[];
 };
 
 type UpcomingDelivery = {
@@ -70,7 +92,12 @@ export function MembershipDashboardView() {
   const [editingBasketId, setEditingBasketId] = useState<string | null>(null);
   const [savingBasketId, setSavingBasketId] = useState<string | null>(null);
   const [basketDraft, setBasketDraft] = useState<BasketLine[]>([]);
+  const [basketSearch, setBasketSearch] = useState("");
   const [basketLocked, setBasketLocked] = useState(false);
+  const [basketPayFlowSubId, setBasketPayFlowSubId] = useState<string | null>(null);
+  const [payOfferSubId, setPayOfferSubId] = useState<string | null>(null);
+  const [payingNextId, setPayingNextId] = useState<string | null>(null);
+  const [success, setSuccess] = useState("");
   const [changingPackageId, setChangingPackageId] = useState<string | null>(null);
 
   const user = getStoredUser();
@@ -171,8 +198,21 @@ export function MembershipDashboardView() {
     return SUB_STATUS_I18N[status]?.[locale] ?? status;
   }
 
+  const filteredBasketProducts = useMemo(() => {
+    const products = setup?.products ?? [];
+    const q = basketSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((product) =>
+      [product.name, product.description ?? "", product.category?.name ?? ""].some((text) =>
+        text.toLowerCase().includes(q)
+      )
+    );
+  }, [setup, basketSearch]);
+
   function addBasketLine() {
-    const fallbackProduct = setup?.products.find((p) => p.inStock !== false)?.id ?? setup?.products[0]?.id ?? "";
+    const pool =
+      filteredBasketProducts.length > 0 ? filteredBasketProducts : setup?.products ?? [];
+    const fallbackProduct = pool.find((p) => p.inStock !== false)?.id ?? pool[0]?.id ?? "";
     if (!fallbackProduct) return;
     setBasketDraft((prev) => [...prev, { productId: fallbackProduct, quantity: 1 }]);
   }
@@ -185,10 +225,14 @@ export function MembershipDashboardView() {
     setBasketDraft((prev) => prev.filter((_, i) => i !== index));
   }
 
-  async function startBasketEdit(subId: string) {
+  async function startBasketEdit(subId: string, opts?: { payAfter?: boolean }) {
     setEditingBasketId(subId);
     setBasketLocked(false);
+    setBasketSearch("");
+    setPayOfferSubId(null);
+    setBasketPayFlowSubId(opts?.payAfter ? subId : null);
     setError("");
+    setSuccess("");
     try {
       const upcoming = await apiGet<UpcomingDelivery>(`/api/grocery/subscriptions/${subId}/upcoming`);
       const rows = upcoming.items.map((item) => ({ productId: item.productId, quantity: Number(item.quantity) }));
@@ -197,6 +241,7 @@ export function MembershipDashboardView() {
     } catch (err) {
       setError(err instanceof Error ? err.message : t("actionFailed"));
       setEditingBasketId(null);
+      setBasketPayFlowSubId(null);
     }
   }
 
@@ -208,16 +253,51 @@ export function MembershipDashboardView() {
       setError(t("pickProducts"));
       return;
     }
+    const payAfterSave = basketPayFlowSubId === subId;
     setSavingBasketId(subId);
     setError("");
+    setSuccess("");
     try {
       await apiPatch(`/api/grocery/subscriptions/${subId}/basket`, { items });
       setEditingBasketId(null);
+      setBasketPayFlowSubId(null);
+      if (payAfterSave) setPayOfferSubId(subId);
+      setSuccess(t("basketUpdated"));
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("actionFailed"));
     } finally {
       setSavingBasketId(null);
+    }
+  }
+
+  async function payNextCycle(subId: string) {
+    setPayingNextId(subId);
+    setError("");
+    setSuccess("");
+    try {
+      const result = await apiPost<{
+        order?: { id: string } | null;
+        payment?: { status?: string } | null;
+        skipped?: boolean;
+      }>(`/api/grocery/subscriptions/${subId}/prepay`, {});
+      const orderId = result.order?.id;
+      if (!orderId) {
+        await load();
+        return;
+      }
+      if (result.payment?.status === "PAID") {
+        setPayOfferSubId(null);
+        setSuccess(t("nextDeliveryAlreadyPaid"));
+        await load();
+        return;
+      }
+      setPayOfferSubId(null);
+      router.push(`/pay/${orderId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("actionFailed"));
+    } finally {
+      setPayingNextId(null);
     }
   }
 
@@ -262,6 +342,8 @@ export function MembershipDashboardView() {
           </Link>
         ) : null}
       </header>
+
+      {success ? <p className="enroll-panel__hint">{success}</p> : null}
 
       {loading ? (
         <div className="account-loading account-loading--inline">
@@ -315,6 +397,42 @@ export function MembershipDashboardView() {
                   <p className="membership-card__pending-note">
                     {payExpired ? t("subscriptionPaymentExpired") : t("subscriptionPaymentPending")}
                   </p>
+                ) : null}
+
+                {sub.status === "ACTIVE" ? (
+                  <div
+                    className={`membership-next-cycle${
+                      sub.cycleInfo?.awaitingNextCycleDecision
+                        ? " membership-next-cycle--prompt"
+                        : ""
+                    }`}
+                    data-testid="next-cycle-block"
+                  >
+                    {sub.cycleInfo?.awaitingNextCycleDecision ? (
+                      <p className="membership-next-cycle__prompt" data-testid="next-cycle-prompt">
+                        {t("nextCyclePrompt")}
+                      </p>
+                    ) : null}
+                    <div className="membership-next-cycle__actions">
+                      <button
+                        type="button"
+                        className="landing-btn landing-btn--orange landing-btn--sm"
+                        disabled={payingNextId === sub.id}
+                        onClick={() => payNextCycle(sub.id)}
+                        data-testid="pay-next-delivery"
+                      >
+                        {payingNextId === sub.id ? t("loadingPayment") : t("payNextDeliveryConstantly")}
+                      </button>
+                      <button
+                        type="button"
+                        className="landing-btn landing-btn--ghost landing-btn--sm"
+                        onClick={() => startBasketEdit(sub.id, { payAfter: true })}
+                        data-testid="change-products-next"
+                      >
+                        {t("changeProductsThenPay")}
+                      </button>
+                    </div>
+                  </div>
                 ) : null}
 
                 <div className="membership-card__actions">
@@ -381,41 +499,91 @@ export function MembershipDashboardView() {
                   </Link>
                 </div>
 
+                {payOfferSubId === sub.id ? (
+                  <div className="membership-next-cycle__offer" data-testid="pay-after-edit-offer">
+                    <p>{t("basketSavedPayPrompt")}</p>
+                    <div className="membership-next-cycle__actions">
+                      <button
+                        type="button"
+                        className="landing-btn landing-btn--orange landing-btn--sm"
+                        disabled={payingNextId === sub.id}
+                        onClick={() => payNextCycle(sub.id)}
+                        data-testid="pay-next-after-edit"
+                      >
+                        {payingNextId === sub.id ? t("loadingPayment") : t("payNextDeliveryConstantly")}
+                      </button>
+                      <button
+                        type="button"
+                        className="landing-btn landing-btn--ghost landing-btn--sm"
+                        onClick={() => setPayOfferSubId(null)}
+                      >
+                        {t("payNextLater")}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
                 {editingBasketId === sub.id && setup ? (
                   <div className="membership-basket-editor">
-                    <p className="membership-basket-editor__title">{t("manageBasket")}</p>
+                    <p className="membership-basket-editor__title">
+                      {basketPayFlowSubId === sub.id ? t("changeProductsThenPay") : t("manageBasket")}
+                    </p>
+                    <div className="membership-basket-editor__search">
+                      <input
+                        type="search"
+                        value={basketSearch}
+                        onChange={(e) => setBasketSearch(e.target.value)}
+                        placeholder={t("basketSearchPlaceholder")}
+                        aria-label={t("basketSearchLabel")}
+                        data-testid="basket-product-search"
+                        autoComplete="off"
+                      />
+                    </div>
+                    {basketSearch.trim() && filteredBasketProducts.length === 0 ? (
+                      <p className="membership-package-switch__hint">{t("basketNoProductsMatch")}</p>
+                    ) : null}
                     <div className="membership-basket-editor__rows">
-                      {basketDraft.map((line, index) => (
-                        <div key={`${line.productId}-${index}`} className="membership-basket-editor__row">
-                          <select
-                            value={line.productId}
-                            onChange={(e) => updateBasketLine(index, { productId: e.target.value })}
-                            disabled={basketLocked}
-                          >
-                            {setup.products.map((product) => (
-                              <option key={product.id} value={product.id}>
-                                {product.name} - {product.price}/{unitLabel(product.unit, locale)}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            type="number"
-                            min="0.1"
-                            step="0.1"
-                            value={line.quantity}
-                            onChange={(e) => updateBasketLine(index, { quantity: Number(e.target.value) })}
-                            disabled={basketLocked}
-                          />
-                          <button
-                            type="button"
-                            className="landing-btn landing-btn--ghost landing-btn--sm"
-                            onClick={() => removeBasketLine(index)}
-                            disabled={basketDraft.length <= 1 || basketLocked}
-                          >
-                            {t("removeBasketItem")}
-                          </button>
-                        </div>
-                      ))}
+                      {basketDraft.map((line, index) => {
+                        const selectedVisible = filteredBasketProducts.some(
+                          (product) => product.id === line.productId
+                        );
+                        return (
+                          <div key={`${line.productId}-${index}`} className="membership-basket-editor__row">
+                            <select
+                              value={line.productId}
+                              onChange={(e) => updateBasketLine(index, { productId: e.target.value })}
+                              disabled={basketLocked}
+                            >
+                              {!selectedVisible ? (
+                                <option value={line.productId} disabled>
+                                  {t("basketSelectProduct")}
+                                </option>
+                              ) : null}
+                              {filteredBasketProducts.map((product) => (
+                                <option key={product.id} value={product.id}>
+                                  {product.name} - {product.price}/{unitLabel(product.unit, locale)}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min="0.1"
+                              step="0.1"
+                              value={line.quantity}
+                              onChange={(e) => updateBasketLine(index, { quantity: Number(e.target.value) })}
+                              disabled={basketLocked}
+                            />
+                            <button
+                              type="button"
+                              className="landing-btn landing-btn--ghost landing-btn--sm"
+                              onClick={() => removeBasketLine(index)}
+                              disabled={basketDraft.length <= 1 || basketLocked}
+                            >
+                              {t("removeBasketItem")}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                     {basketLocked ? <p className="membership-package-switch__hint">{t("canEditBasketNo")}</p> : null}
                     <div className="membership-basket-editor__actions">

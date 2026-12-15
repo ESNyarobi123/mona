@@ -332,6 +332,37 @@ export const UI_MESSAGES = {
   addBasketItem: { en: "Add product", sw: "Ongeza bidhaa" },
   removeBasketItem: { en: "Remove line", sw: "Ondoa mstari" },
   basketUpdated: { en: "Basket updated.", sw: "Kikapu kimesasishwa." },
+  basketSearchPlaceholder: {
+    en: "Search products in basket…",
+    sw: "Tafuta bidhaa kwenye kikapu…",
+  },
+  basketSearchLabel: { en: "Search basket products", sw: "Tafuta bidhaa za kikapu" },
+  basketNoProductsMatch: {
+    en: "No products match your search.",
+    sw: "Hakuna bidhaa inayolingana na utafutaji wako.",
+  },
+  basketSelectProduct: { en: "Select a product…", sw: "Chagua bidhaa…" },
+  payNextDeliveryConstantly: {
+    en: "Pay for next delivery (constantly)",
+    sw: "Lipa delivery ijayo (kila mara)",
+  },
+  changeProductsThenPay: {
+    en: "Change or add products in your package then pay",
+    sw: "Badilisha au ongeza bidhaa kwenye kifurushi chako kisha lipa",
+  },
+  nextCyclePrompt: {
+    en: "Would you like to change your products for the next delivery?",
+    sw: "Je, ungependa kubadilisha bidhaa zako kwa delivery ijayo?",
+  },
+  basketSavedPayPrompt: {
+    en: "Basket saved. Pay for your next delivery now?",
+    sw: "Kikapu kimehifadhiwa. Lipa delivery ijayo sasa?",
+  },
+  payNextLater: { en: "Pay later", sw: "Lipa baadaye" },
+  nextDeliveryAlreadyPaid: {
+    en: "Next delivery is already paid.",
+    sw: "Delivery ijayo tayari imelipwa.",
+  },
   changePackage: { en: "Change package", sw: "Badilisha kifurushi" },
   switchPackageConfirm: {
     en: "Cancel this subscription and start enrollment for the new package?",

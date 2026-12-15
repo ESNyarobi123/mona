@@ -1,5 +1,10 @@
 import { updateSubscriptionSchema } from "@monana/types";
-import { getSubscriptionById, updateSubscription, cancelSubscription } from "@monana/grocery";
+import {
+  getSubscriptionById,
+  updateSubscription,
+  deleteSubscription,
+  getSubscriptionCycleInfo,
+} from "@monana/grocery";
 import { handle, ok, parseBody } from "../../../../../lib/api";
 import { ApiError, getAuth, requireAdmin, requireSelfAdminOrBot } from "../../../../../lib/auth";
 
@@ -11,7 +16,7 @@ export function GET(req: Request, { params }: Params) {
     const sub = await getSubscriptionById(id);
     if (!sub) throw new ApiError("Usajili haupatikani", 404);
     requireSelfAdminOrBot(req, sub.userId);
-    return ok(sub);
+    return ok({ ...sub, cycleInfo: await getSubscriptionCycleInfo(id) });
   });
 }
 
@@ -58,12 +63,16 @@ export function PATCH(req: Request, { params }: Params) {
   });
 }
 
+/** DELETE — admin: hard-delete a cancelled (or unpaid pending) subscription */
 export function DELETE(req: Request, { params }: Params) {
   return handle(async () => {
     requireAdmin(req);
     const { id } = await params;
     const sub = await getSubscriptionById(id);
     if (!sub) throw new ApiError("Usajili haupatikani", 404);
-    return ok(await cancelSubscription(id));
+    if (sub.status === "ACTIVE" || sub.status === "PAUSED") {
+      throw new ApiError("Sitisha usajili kwanza kabla ya kufuta", 409);
+    }
+    return ok(await deleteSubscription(id));
   });
 }
