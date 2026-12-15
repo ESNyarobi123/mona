@@ -114,7 +114,12 @@ export type BotMessageKey =
   | "groceryNoPackages"
   | "groceryHasSubActive"
   | "groceryPackageEnrolled"
-  | "subscriptionPendingPay";
+  | "subscriptionPendingPay"
+  | "errorGeneric"
+  | "payChoosePhone"
+  | "payAskPhone"
+  | "payPhoneInvalid"
+  | "paymentCancelled";
 
 const EN: Record<BotMessageKey, string> = {
   firstTimeWelcome:
@@ -274,6 +279,20 @@ const EN: Record<BotMessageKey, string> = {
   groceryPackageEnrolled: "✅ *Subscribed!*\nPackage: *{name}*\n📅 {schedule}",
   subscriptionPendingPay:
     "💳 Complete payment to activate your subscription. Send *paid YOUR_M-PESA_CODE* after paying.",
+  errorGeneric: "⚠️ Sorry, something went wrong on our side. Please try again.",
+  payChoosePhone:
+    "📱 *Which number do you want to pay with?*\n\n" +
+    "1️⃣ This number ({phone})\n" +
+    "2️⃣ Another number\n\n" +
+    "Reply *1* or *2* — or just send the number, e.g. *0712 345 678*.\n" +
+    "↩️ _Type *0* or *menu* to stop the payment and go back_",
+  payAskPhone:
+    "📱 Send the number you will pay with (e.g. *0712 345 678* or *255712345678*).\n" +
+    "↩️ _Type *0* or *menu* to stop the payment and go back_",
+  payPhoneInvalid:
+    "❌ That phone number is not valid.\nSend a Tanzanian number, e.g. *0712 345 678* or *255712345678*.",
+  paymentCancelled:
+    "✅ Payment stopped. Your order is saved — type *lipa* to pay later, or *menu* to keep browsing.",
 };
 
 const SW: Record<BotMessageKey, string> = {
@@ -434,6 +453,20 @@ const SW: Record<BotMessageKey, string> = {
   groceryPackageEnrolled: "✅ *Umejiunga!*\nKifurushi: *{name}*\n📅 {schedule}",
   subscriptionPendingPay:
     "💳 Maliza malipo ili uanze. Ukimaliza, tuma *nimelipa NAMBA_YA_MPESA*.",
+  errorGeneric: "⚠️ Samahani, hitilafu imetokea kwa upande wetu. Tafadhali jaribu tena.",
+  payChoosePhone:
+    "📱 *Utumie namba ipi kulipia?*\n\n" +
+    "1️⃣ Namba hii ({phone})\n" +
+    "2️⃣ Namba nyingine\n\n" +
+    "Jibu *1* au *2* — au tuma namba yenyewe, mf. *0712 345 678*.\n" +
+    "↩️ _Andika *0* au *menyu* kusimamisha malipo na kurudi_",
+  payAskPhone:
+    "📱 Tuma namba utakayotumia kulipia (mf. *0712 345 678* au *255712345678*).\n" +
+    "↩️ _Andika *0* au *menyu* kusimamisha malipo na kurudi_",
+  payPhoneInvalid:
+    "❌ Namba ya simu si sahihi.\nTuma namba ya Tanzania, mf. *0712 345 678* au *255712345678*.",
+  paymentCancelled:
+    "✅ Malipo yamesimamishwa. Oda yako imehifadhiwa — andika *lipa* kulipa baadaye, au *menyu* kuendelea kutumia huduma nyingine.",
 };
 
 const MESSAGES: Record<AppLocale, Record<BotMessageKey, string>> = { en: EN, sw: SW };

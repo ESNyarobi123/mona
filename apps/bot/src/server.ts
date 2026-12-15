@@ -1,8 +1,32 @@
-import express from "express";
+import { timingSafeEqual } from "node:crypto";
+import express, { type NextFunction, type Request, type Response } from "express";
 import QRCode from "qrcode";
 import { sendText } from "./connection/whatsapp";
 import { getBotState } from "./connection/bot-state";
 import { patchSession } from "./services/session.service";
+
+/**
+ * Shared-secret guard for endpoints that trigger WhatsApp sends or mutate sessions.
+ * Mirrors the web side (lib/auth.ts isBotChannel): fails closed when BOT_SHARED_SECRET
+ * is not configured on the bot.
+ */
+function requireSharedSecret(req: Request, res: Response, next: NextFunction): void {
+  const expected = process.env.BOT_SHARED_SECRET ?? "";
+  if (!expected) {
+    res.status(503).json({ success: false, error: "BOT_SHARED_SECRET haijasanidiwa kwenye bot" });
+    return;
+  }
+  const provided =
+    req.get("x-bot-shared-secret") ?? req.get("x-monana-bot-secret") ?? "";
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  const ok = a.length === b.length && timingSafeEqual(a, b);
+  if (!ok) {
+    res.status(401).json({ success: false, error: "Huna ruhusa (secret inahitajika)" });
+    return;
+  }
+  next();
+}
 
 export function startHttpServer(port = Number(process.env.BOT_PORT ?? 4000)) {
   const app = express();
@@ -31,7 +55,7 @@ export function startHttpServer(port = Number(process.env.BOT_PORT ?? 4000)) {
     }
   });
 
-  app.post("/send", async (req, res) => {
+  app.post("/send", requireSharedSecret, async (req: Request, res: Response) => {
     const { phone, text } = req.body ?? {};
     if (!phone || !text) {
       return res.status(400).json({ success: false, error: "phone na text vinahitajika" });
@@ -46,7 +70,7 @@ export function startHttpServer(port = Number(process.env.BOT_PORT ?? 4000)) {
   });
 
   /** Prime session so member can reply with menu item numbers after slot-open reminder. */
-  app.post("/membership-reminder", async (req, res) => {
+  app.post("/membership-reminder", requireSharedSecret, async (req: Request, res: Response) => {
     const { phone, text, userId, mealSlot, menuItems } = req.body ?? {};
     if (!phone || !text || !mealSlot || !Array.isArray(menuItems)) {
       return res.status(400).json({ success: false, error: "phone, text, mealSlot, menuItems vinahitajika" });
