@@ -126,9 +126,20 @@ async function main() {
     guestCount: 40,
   });
   assert(cancelable.status === 201, `cancelable quote: ${cancelable.json.error}`);
-  const cancelled = await api("DELETE", `/api/catering/requests/${cancelable.json.data.id}`, token);
-  assert(cancelled.status === 200 && cancelled.json.data.status === "CANCELLED", `cancel: ${cancelled.json.error}`);
-  console.log("✓ customer cancel PENDING quote");
+  const cancelReason = "Sababu ya jaribio: haja ya kufuta nukuu";
+  const cancelled = await api(
+    "DELETE",
+    `/api/catering/requests/${cancelable.json.data.id}`,
+    token,
+    { reason: cancelReason }
+  );
+  assert(
+    cancelled.status === 200 &&
+      cancelled.json.data.status === "CANCELLED" &&
+      cancelled.json.data.cancellationReason === cancelReason,
+    `cancel: ${cancelled.json.error}`
+  );
+  console.log("✓ customer cancel PENDING quote (with reason)");
 
   const code = `TEST_PKG_${Date.now().toString().slice(-6)}`;
   const created = await api("POST", "/api/catering/packages", adminToken, {
