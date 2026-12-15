@@ -20,4 +20,6 @@ export {
   notifyAdminSnippePaymentCompleted,
   notifyCustomerSnippePaymentCompleted,
   notifyCustomerSnippePaymentFailed,
+  notifyAdminSupportMessage,
+  notifyCustomerSupportReply,
 } from "@monana/notifications";

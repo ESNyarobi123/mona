@@ -54,7 +54,6 @@ export function OrderCheckoutForm({ module, title }: Props) {
   const [note, setNote] = useState("");
   const [giftToName, setGiftToName] = useState("");
   const [giftToPhone, setGiftToPhone] = useState("");
-  const [paymentTiming, setPaymentTiming] = useState<"PAY_NOW" | "PAY_ON_DELIVERY">("PAY_NOW");
   const [deliverySlots, setDeliverySlots] = useState<
     { date: string; label: string; deliveryAt: string; weekLabel: string }[]
   >([]);
@@ -199,12 +198,9 @@ export function OrderCheckoutForm({ module, title }: Props) {
       if (giftToName.trim()) body.giftToName = giftToName.trim();
       if (giftToPhone.trim()) body.giftToPhone = giftToPhone.trim();
 
-      body.paymentTiming = paymentTiming;
+      body.paymentTiming = "PAY_NOW";
 
-      const order = await apiPost<{
-        id: string;
-        kind?: string;
-      }>("/api/orders", body);
+      const order = await apiPost<{ id: string }>("/api/orders", body);
 
       const remaining = cart.lines.filter((l) => l.module !== module);
       if (remaining.length === 0) {
@@ -215,17 +211,10 @@ export function OrderCheckoutForm({ module, title }: Props) {
         window.dispatchEvent(new Event("monana-cart"));
       }
 
-      if (order.kind === "ORDER") {
-        setSuccess(t("checkoutPayLaterRequestSent"));
-        setTimeout(() => {
-          router.push(cfg.ordersHref);
-        }, 800);
-      } else {
-        setSuccess(t("checkoutCreated"));
-        setTimeout(() => {
-          router.push(`/pay/${order.id}`);
-        }, 800);
-      }
+      setSuccess(t("checkoutCreated"));
+      setTimeout(() => {
+        router.push(`/pay/${order.id}`);
+      }, 800);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("orderFailed"));
     } finally {
@@ -421,14 +410,8 @@ export function OrderCheckoutForm({ module, title }: Props) {
               </div>
             </header>
             <div className="checkout-payment-timing">
-              <label className={`checkout-payment-timing__option ${paymentTiming === "PAY_NOW" ? "checkout-payment-timing__option--active" : ""}`}>
-                <input
-                  type="radio"
-                  name="paymentTiming"
-                  value="PAY_NOW"
-                  checked={paymentTiming === "PAY_NOW"}
-                  onChange={() => setPaymentTiming("PAY_NOW")}
-                />
+              <label className="checkout-payment-timing__option checkout-payment-timing__option--active">
+                <input type="radio" name="paymentTiming" value="PAY_NOW" checked readOnly />
                 <span className="checkout-payment-timing__copy">
                   <span className="checkout-payment-timing__label">
                     {t("paymentTimingNow")}
@@ -436,20 +419,7 @@ export function OrderCheckoutForm({ module, title }: Props) {
                   </span>
                 </span>
               </label>
-              <label className={`checkout-payment-timing__option ${paymentTiming === "PAY_ON_DELIVERY" ? "checkout-payment-timing__option--active" : ""}`}>
-                <input
-                  type="radio"
-                  name="paymentTiming"
-                  value="PAY_ON_DELIVERY"
-                  checked={paymentTiming === "PAY_ON_DELIVERY"}
-                  onChange={() => setPaymentTiming("PAY_ON_DELIVERY")}
-                />
-                <span>{t("paymentTimingLater")}</span>
-              </label>
             </div>
-            {paymentTiming === "PAY_ON_DELIVERY" ? (
-              <p className="checkout-page__footer-hint">{t("payOnDeliveryNote")}</p>
-            ) : null}
           </section>
 
           <CheckoutGiftFields
@@ -473,9 +443,7 @@ export function OrderCheckoutForm({ module, title }: Props) {
               <span>{t("youPay")}</span>
               <strong>{formatMoney(grandTotal)}</strong>
             </div>
-            <p className="checkout-page__footer-hint">
-              {paymentTiming === "PAY_ON_DELIVERY" ? t("payOnDeliveryNote") : t("paymentAfterConfirm")}
-            </p>
+            <p className="checkout-page__footer-hint">{t("paymentAfterConfirm")}</p>
             <button
               type="submit"
               className={`landing-btn checkout-page__submit landing-btn--${cfg.theme === "green" ? "orange" : "navy"}`}
@@ -485,9 +453,7 @@ export function OrderCheckoutForm({ module, title }: Props) {
                 ? t("submittingOrder")
                 : success
                   ? t("orderSubmitted")
-                  : paymentTiming === "PAY_ON_DELIVERY"
-                    ? t("sendPayLaterRequest")
-                    : t("confirmOrderStep")}
+                  : t("confirmOrderStep")}
             </button>
             <Link href={cfg.shopHref} className="checkout-page__continue">
               {t(cfg.shopLabelKey)}

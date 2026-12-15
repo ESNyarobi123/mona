@@ -446,6 +446,30 @@ export const UI_MESSAGES = {
     en: "Pick an order window, add to cart, complete checkout.",
     sw: "Chagua dirisha la order, ongeza kwenye cart, maliza checkout.",
   },
+  menuSearchPlaceholder: { en: "Search dishes…", sw: "Tafuta chakula…" },
+  menuSearchLabel: { en: "Search dishes", sw: "Tafuta chakula" },
+  menuSearchClear: { en: "Clear search", sw: "Futa utafutaji" },
+  menuSearchNoMatch: {
+    en: "No dishes match your search in this window.",
+    sw: "Hakuna chakula kinacholingana na utafutaji wako kwenye dirisha hili.",
+  },
+  menuSearchTryOther: { en: "Try another window or search all windows.", sw: "Jaribu dirisha lingine au tafuta kwenye dirisha zote." },
+  menuSearchAllTitle: { en: "Search all meal windows", sw: "Tafuta kwenye dirisha zote za chakula" },
+  menuSearchAllSub: {
+    en: "Find a dish across breakfast, lunch and dinner.",
+    sw: "Tafuta chakula kwenye asubuhi, mchana na usiku.",
+  },
+  menuSearchAcrossPlaceholder: {
+    en: "Search all dishes (breakfast, lunch, dinner)…",
+    sw: "Tafuta vyakula vyote (asubuhi, mchana, usiku)…",
+  },
+  menuSearchResultsCount: { en: "{n} dish(es) found", sw: "Vyakula {n} vimepatikana" },
+  menuSearchNoResults: {
+    en: "No dishes match your search across any window.",
+    sw: "Hakuna chakula kinacholingana na utafutaji wako kwenye dirisha lolote.",
+  },
+  menuSearchOpenWindow: { en: "Open in menu", sw: "Fungua kwenye menyu" },
+  menuSearchLoading: { en: "Searching menu…", sw: "Inatafuta kwenye menyu…" },
   noItemsForSlot: { en: "No dishes for this window yet.", sw: "Hakuna vyakula kwa dirisha hili kwa sasa." },
   checkoutSlotLabel: { en: "Meal window", sw: "Dirisha la chakula" },
   restHubSub: {
@@ -779,75 +803,14 @@ export const UI_MESSAGES = {
     en: "Almost there — complete payment to place your order.",
     sw: "Karibu — maliza malipo ili oda iingie mfumoni.",
   },
-  checkoutPayLaterCreated: {
-    en: "Order placed! Pay when you receive your delivery.",
-    sw: "Oda imewekwa! Utalipa ukifika mzigo.",
-  },
-  paymentTimingTitle: { en: "How would you like to pay?", sw: "Ungependa kulipiaje?" },
+  paymentTimingTitle: { en: "Payment", sw: "Malipo" },
   paymentTimingNow: {
     en: "Pay now (mobile money before delivery)",
     sw: "Lipa sasa (mobile money kabla ya mzigo)",
   },
   paymentTimingNowRecommended: { en: "Recommended", sw: "Inapendekezwa" },
-  paymentTimingLater: {
-    en: "Pay on delivery (admin approval required)",
-    sw: "Lipa ukifika (inahitaji idhini ya admin)",
-  },
-  payOnDeliveryNote: {
-    en: "Your request goes to admin first. Your order is only submitted after approval. You pay when you receive your delivery.",
-    sw: "Ombi lako litaenda kwa admin kwanza. Oda yako itawasilishwa tu baada ya kuidhinishwa. Utalipa ukifika mzigo.",
-  },
-  checkoutPayLaterRequestSent: {
-    en: "Request sent! We will notify you when admin approves your order.",
-    sw: "Ombi limetumwa! Tutakujulisha admin akikubali oda yako.",
-  },
-  sendPayLaterRequest: { en: "Send request to admin", sw: "Tuma ombi kwa admin" },
-  orderAwaitingApproval: {
-    en: "Awaiting admin approval",
-    sw: "Inasubiri idhini ya admin",
-  },
-  orderApprovedPayLater: {
-    en: "Approved — your order is being prepared. Pay when you receive your delivery.",
-    sw: "Imekubaliwa — oda yako inaandaliwa. Utalipa ukifika mzigo.",
-  },
-  orderRejectedPayLater: {
-    en: "Your pay-on-delivery request was not approved.",
-    sw: "Ombi lako la kulipia ukifika halikukubaliwa.",
-  },
-  orderRejectedPayLaterHint: {
-    en: "You can pay now with mobile money or cancel this order. You cannot request pay-on-delivery again for this order.",
-    sw: "Unaweza kulipa sasa kwa mobile money au kufuta oda hii. Huwezi kuomba kulipia baadaye tena kwa oda hii.",
-  },
-  orderRejectedPayLaterAction: {
-    en: "Pay now or cancel order",
-    sw: "Lipa sasa au futa oda",
-  },
   cancelOrder: { en: "Cancel order", sw: "Futa oda" },
   cancellingOrder: { en: "Cancelling…", sw: "Inafuta…" },
-  cancelRejectedOrderConfirm: {
-    en: "Cancel this order? This cannot be undone.",
-    sw: "Futa oda hii? Hatua hii haiwezi kutenduliwa.",
-  },
-  payOnDeliveryWaitTitle: {
-    en: "Pay when your order arrives",
-    sw: "Lipa ukifika mzigo",
-  },
-  payOnDeliveryWaitHint: {
-    en: "You chose pay on delivery. You can pay once your order is on the way or delivered.",
-    sw: "Umechagua kulipia baadae. Utaweza kulipa oda inapokuwa njiani au imefika.",
-  },
-  trackOrderStatus: { en: "Track order status", sw: "Fuatilia hali ya oda" },
-  paymentOnDelivery: { en: "Pay on delivery", sw: "Lipa ukifika mzigo" },
-  requestPaymentTitle: { en: "Request payment approval", sw: "Omba uthibitisho wa malipo" },
-  requestPaymentHint: {
-    en: "Submit your M-Pesa reference after paying. Admin will approve your order.",
-    sw: "Tuma reference ya M-Pesa baada ya kulipa. Admin ataidhinisha oda yako.",
-  },
-  orderNotSubmitted: { en: "Awaiting admin approval", sw: "Inasubiri idhini ya admin" },
-  paymentAwaitingAdmin: {
-    en: "Payment submitted — waiting for admin approval",
-    sw: "Malipo yametumwa — inasubiri uthibitisho wa admin",
-  },
   orderFailed: { en: "Failed to place order", sw: "Imeshindwa kuweka oda" },
   checkoutAddressHint: { en: "Where we deliver your order", sw: "Taarifa za mahali bidhaa zitafikishwa" },
 
@@ -943,6 +906,51 @@ export const UI_MESSAGES = {
   },
   supportPayFallback: { en: "Manual payment account", sw: "Akaunti ya kulipa kwa mkono" },
 
+  // ── Customer message to Monana team ──
+  supportMessageTitle: { en: "Message Monana Team", sw: "Ujumbe kwa Monana Team" },
+  supportMessageSub: {
+    en: "Send us any request, question, or feedback. We will reply here and on WhatsApp.",
+    sw: "Tutumie ombi, swali, au maoni yoyote. Tutakujibu hapa na kwa WhatsApp.",
+  },
+  supportMessageName: { en: "Your name", sw: "Jina lako" },
+  supportMessageNamePlaceholder: { en: "e.g. Amina Juma", sw: "mf. Amina Juma" },
+  supportMessagePhone: { en: "Phone number", sw: "Namba ya simu" },
+  supportMessagePhonePlaceholder: { en: "e.g. 0712 345 678", sw: "mf. 0712 345 678" },
+  supportMessagePhoneNote: {
+    en: "Auto-filled from your account. Guests enter a phone to receive replies.",
+    sw: "Imajazwa kutoka akaunti yako. Wageni waweke namba kupokea majibu.",
+  },
+  supportMessageLabel: { en: "Your message", sw: "Ujumbe wako" },
+  supportMessagePlaceholder: {
+    en: "Tell us what you need — order issue, quote, feedback…",
+    sw: "Tuambie unahitaji nini — tatizo la oda, nukuu, maoni…",
+  },
+  supportMessageSend: { en: "Send message", sw: "Tuma ujumbe" },
+  supportMessageSending: { en: "Sending…", sw: "Inatuma…" },
+  supportMessageSent: {
+    en: "Message sent! We will reply here and on WhatsApp.",
+    sw: "Ujumbe umetumwa! Tutakujibu hapa na kwa WhatsApp.",
+  },
+  supportMessageRequired: {
+    en: "Please enter your name and message.",
+    sw: "Tafadhali weka jina lako na ujumbe.",
+  },
+  supportMessagePhoneRequired: {
+    en: "Phone number is required.",
+    sw: "Namba ya simu ni lazima.",
+  },
+  supportMessageMyTitle: { en: "My messages", sw: "Ujumbe wangu" },
+  supportMessageMySub: {
+    en: "Track messages you sent and replies from Monana team.",
+    sw: "Fuatilia ujumbe uliotuma na majibu kutoka kwa timu ya Monana.",
+  },
+  supportMessageEmpty: { en: "No messages yet.", sw: "Hakuna ujumbe bado." },
+  supportMessageReplyLabel: { en: "Monana team reply", sw: "Jibu la timu ya Monana" },
+  supportMessageStatusOpen: { en: "Open", sw: "Wazi" },
+  supportMessageStatusAnswered: { en: "Answered", sw: "Umejibiwa" },
+  supportMessageCheck: { en: "Check replies", sw: "Angalia majibu" },
+  supportMessageLoading: { en: "Loading messages…", sw: "Inapakia ujumbe…" },
+
   // ── Checkout extras ──
   optional: { en: "(optional)", sw: "(si lazima)" },
   fullAddress: { en: "Full address", sw: "Anwani kamili" },
@@ -955,8 +963,8 @@ export const UI_MESSAGES = {
   },
   youPay: { en: "You pay", sw: "Utalipa" },
   paymentAfterConfirm: {
-    en: "Payment after order confirmation (mobile money / cash).",
-    sw: "Malipo baada ya uthibitisho wa oda (mobile money / pesa taslimu).",
+    en: "Pay now with mobile money before delivery. No pay on delivery.",
+    sw: "Lipa sasa kwa mobile money kabla ya mzigo. Hakuna kulipia ukifika.",
   },
   submittingOrder: { en: "Submitting order…", sw: "Inatuma oda…" },
   orderSubmitted: { en: "Success ✓", sw: "Imefanikiwa ✓" },

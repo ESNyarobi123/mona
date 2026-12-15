@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { apiGet } from "../../lib/admin-api";
 import { tr, slotStatusLabel } from "../../lib/customer-i18n";
 import { useCustomerLocale } from "./CustomerLocaleProvider";
+import { RestaurantDishSearch } from "./RestaurantDishSearch";
 
 type SlotRow = {
   slot: string;
@@ -49,6 +50,8 @@ export function RestaurantSlotsView() {
       </header>
 
       {error ? <p className="auth-form__error">{error}</p> : null}
+
+      <RestaurantDishSearch />
 
       <div className="slot-list">
         {data?.slots.map((s) => (

@@ -337,6 +337,37 @@ export async function notifyCustomerCateringQuote(params: {
   return notifyCustomer(params.phone, text);
 }
 
+export async function notifyAdminSupportMessage(params: {
+  id: string;
+  name?: string | null;
+  phone: string;
+  message: string;
+  contextKind?: string | null;
+}) {
+  return notifyAdmin(
+    `💬 *Ujumbe mpya kutoka kwa mteja* #${shortId(params.id)}\n` +
+      `Jina: ${params.name ?? "—"}\n` +
+      `Simu: ${params.phone}\n` +
+      `${params.contextKind ? `Muktadha: ${params.contextKind}\n` : ""}` +
+      `Ujumbe:\n${params.message}\n\n` +
+      `👉 Jibu kwenye /admin/messages`
+  );
+}
+
+export async function notifyCustomerSupportReply(params: {
+  phone: string;
+  name?: string | null;
+  reply: string;
+  locale?: string | null;
+}) {
+  const greeting = params.name?.trim() ? `${params.name.trim()}, ` : "";
+  const text =
+    params.locale === "en"
+      ? `${greeting}Monana team replied to your message:\n\n${params.reply}\n\nView it on the app: /support`
+      : `${greeting}Timu ya Monana imejibu ujumbe wako:\n\n${params.reply}\n\nAngalia kwenye app: /support`;
+  return sendMessage(params.phone, text);
+}
+
 // ——— Customer alerts ———
 
 const SLOT_REMINDER_HEAD: Record<

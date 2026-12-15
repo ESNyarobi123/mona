@@ -68,7 +68,7 @@ type PaymentGridProps = {
   locale: "en" | "sw";
   t: (key: AdminMessageKey) => string;
   onSelect: (payment: Payment) => void;
-  onConfirm: (paymentId: string, action: "confirm" | "reject", payOnDelivery?: boolean) => void;
+  onConfirm: (paymentId: string, action: "confirm" | "reject") => void;
 };
 
 function PaymentGrid({ items, busyId, locale, t, onSelect, onConfirm }: PaymentGridProps) {
@@ -159,7 +159,7 @@ function PaymentGrid({ items, busyId, locale, t, onSelect, onConfirm }: PaymentG
                       type="button"
                       className="admin-btn sm"
                       disabled={busy}
-                      onClick={() => onConfirm(p.id, "confirm", payOnDelivery)}
+                      onClick={() => onConfirm(p.id, "confirm")}
                     >
                       {t("confirm")}
                     </button>
@@ -167,7 +167,7 @@ function PaymentGrid({ items, busyId, locale, t, onSelect, onConfirm }: PaymentG
                       type="button"
                       className="admin-btn sm danger"
                       disabled={busy}
-                      onClick={() => onConfirm(p.id, "reject", payOnDelivery)}
+                      onClick={() => onConfirm(p.id, "reject")}
                     >
                       {t("reject")}
                     </button>
@@ -245,15 +245,8 @@ export default function AdminPaymentsPage() {
     [payments]
   );
 
-  async function confirmPayment(paymentId: string, action: "confirm" | "reject", payOnDelivery?: boolean) {
-    const prompt =
-      action === "confirm"
-        ? payOnDelivery
-          ? t("confirmPayOnDeliveryPrompt")
-          : t("confirmPaymentPrompt")
-        : payOnDelivery
-          ? t("rejectPayOnDeliveryPrompt")
-          : t("rejectPaymentPrompt");
+  async function confirmPayment(paymentId: string, action: "confirm" | "reject") {
+    const prompt = action === "confirm" ? t("confirmPaymentPrompt") : t("rejectPaymentPrompt");
     if (!confirm(prompt)) return;
 
     setBusyId(paymentId);
@@ -521,13 +514,7 @@ export default function AdminPaymentsPage() {
                         type="button"
                         className="admin-btn"
                         disabled={busyId === selected.id}
-                        onClick={() =>
-                          confirmPayment(
-                            selected.id,
-                            "confirm",
-                            selected.order.paymentTiming === "PAY_ON_DELIVERY" && !selected.order.submittedAt
-                          )
-                        }
+                        onClick={() => confirmPayment(selected.id, "confirm")}
                       >
                         {t("confirm")}
                       </button>
@@ -535,13 +522,7 @@ export default function AdminPaymentsPage() {
                         type="button"
                         className="admin-btn danger"
                         disabled={busyId === selected.id}
-                        onClick={() =>
-                          confirmPayment(
-                            selected.id,
-                            "reject",
-                            selected.order.paymentTiming === "PAY_ON_DELIVERY" && !selected.order.submittedAt
-                          )
-                        }
+                        onClick={() => confirmPayment(selected.id, "reject")}
                       >
                         {t("reject")}
                       </button>

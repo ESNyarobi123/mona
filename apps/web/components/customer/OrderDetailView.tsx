@@ -3,19 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { apiGet, apiPost } from "../../lib/admin-api";
+import { apiGet } from "../../lib/admin-api";
 import { formatDate, formatMoney } from "../../lib/format";
 import { orderStatusLabel, SLOT_I18N, t as translate } from "../../lib/customer-i18n";
 import { useAppLocale } from "../providers/AppLocaleProvider";
 import { buildOrderTimeline, isOrderActive } from "../../lib/order-timeline";
-import {
-  canCustomerCancelRejectedPayOnDelivery,
-  canCustomerPayOrder,
-  isPayOnDeliveryOrder,
-  isPayOnDeliveryRejected,
-  isWaitingForDeliveryBeforePayment,
-  needsPayOnDeliveryApproval,
-} from "@monana/utils";
+import { canCustomerPayOrder } from "@monana/utils";
 
 type OrderDetail = {
   id: string;
@@ -54,7 +47,6 @@ export function OrderDetailView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
     if (!orderId) return;
@@ -97,31 +89,11 @@ export function OrderDetailView() {
     }
   }
 
-  async function onCancelRejected() {
-    if (!order || !showCancelRejected) return;
-    if (!window.confirm(t("cancelRejectedOrderConfirm"))) return;
-    setCancelling(true);
-    setError("");
-    try {
-      await apiPost(`/api/orders/${order.id}/cancel`, {});
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("loadFailed"));
-    } finally {
-      setCancelling(false);
-    }
-  }
-
   const timeline = order ? buildOrderTimeline(order.module, order.status, locale) : [];
-  const isPayOnDelivery = order ? isPayOnDeliveryOrder(order) : false;
-  const podRejected = order ? isPayOnDeliveryRejected(order) : false;
-  const awaitingApproval = order ? needsPayOnDeliveryApproval(order) : false;
-  const showPayLink = order ? canCustomerPayOrder(order) : false;
-  const showCancelRejected = order ? canCustomerCancelRejectedPayOnDelivery(order) : false;
-  const awaitingPaymentAdmin =
-    isPayOnDelivery &&
-    !!order?.submittedAt &&
-    order?.payment?.status === "AWAITING_CONFIRMATION";
+  const showPayLink =
+    order != null &&
+    order.paymentTiming !== "PAY_ON_DELIVERY" &&
+    canCustomerPayOrder(order);
 
   const orderSubtotal =
     order != null
@@ -158,9 +130,6 @@ export function OrderDetailView() {
             {formatDate(order.createdAt)} ·{" "}
             {order.module === "RESTAURANT" ? "🍲" : order.module === "CATERING" ? "🍽️" : "🛒"}{" "}
             {order.module}
-            {isPayOnDelivery && !order.submittedAt ? (
-              <> · {t("orderNotSubmitted")}</>
-            ) : null}
           </p>
         ) : null}
       </header>
@@ -173,34 +142,8 @@ export function OrderDetailView() {
         <p className="auth-form__error">{error}</p>
       ) : order ? (
         <>
-          {podRejected ? (
-            <section className="order-detail-card order-detail-card--alert">
-              <h2>{t("orderRejectedPayLater")}</h2>
-              <p>{t("orderRejectedPayLaterHint")}</p>
-              <div className="order-detail-actions">
-                {showPayLink ? (
-                  <Link href={`/pay/${order.id}`} className="landing-btn landing-btn--orange">
-                    {t("payNow")}
-                  </Link>
-                ) : null}
-                {showCancelRejected ? (
-                  <button
-                    type="button"
-                    className="landing-btn landing-btn--ghost"
-                    onClick={onCancelRejected}
-                    disabled={cancelling}
-                  >
-                    {cancelling ? t("cancellingOrder") : t("cancelOrder")}
-                  </button>
-                ) : null}
-              </div>
-            </section>
-          ) : order.status === "CANCELLED" ? (
+          {order.status === "CANCELLED" ? (
             <p className="order-detail-page__cancelled">{t("cancelledNote")}</p>
-          ) : null}
-
-          {awaitingApproval ? (
-            <p className="order-detail-page__notice">{t("orderAwaitingApproval")}</p>
           ) : null}
 
           <section className="order-detail-card">
@@ -287,22 +230,12 @@ export function OrderDetailView() {
 
           <section className="order-detail-card order-detail-card--compact">
             <h2>{t("orderPayment")}</h2>
-            {awaitingApproval ? (
-              <p>{t("payOnDeliveryNote")}</p>
-            ) : isPayOnDelivery && order.submittedAt ? (
-              <p>
-                {isWaitingForDeliveryBeforePayment(order)
-                  ? t("payOnDeliveryWaitHint")
-                  : t("orderApprovedPayLater")}
-              </p>
-            ) : null}
             <p>
               {order.payment
                 ? order.payment.status.replace(/_/g, " ")
                 : translate(locale, "statusPendingPay")}
             </p>
-            {awaitingPaymentAdmin ? <p>{t("paymentAwaitingAdmin")}</p> : null}
-            {showPayLink && !podRejected ? (
+            {showPayLink ? (
               <Link href={`/pay/${order.id}`} className="landing-btn landing-btn--orange">
                 {t("payNow")}
               </Link>

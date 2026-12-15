@@ -809,3 +809,16 @@ export type SendSocialOrderQuoteSchemaInput = z.infer<typeof sendSocialOrderQuot
 export type BusinessModule = z.infer<typeof businessModuleSchema>;
 export type MealSlot = z.infer<typeof mealSlotSchema>;
 export type CustomOrderStatus = z.infer<typeof customOrderStatusSchema>;
+
+/** Customer message to the Monana team (support inbox). */
+export const createSupportMessageSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().min(6).max(30).optional(),
+  message: z.string().trim().min(2).max(2000),
+  contextKind: z.string().trim().max(60).optional(),
+  contextId: z.string().trim().max(120).optional(),
+});
+
+export const replySupportMessageSchema = z.object({
+  reply: z.string().trim().min(2).max(4000),
+});

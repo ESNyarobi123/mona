@@ -67,10 +67,6 @@ export type BotMessageKey =
   | "cartEmptyHint"
   | "addressHint"
   | "extraDetailsHint"
-  | "paymentTimingPrompt"
-  | "payLaterPlaced"
-  | "payDeliveryChoose"
-  | "noOrdersToPay"
   | "menuGrocery"
   | "groceryHubTitle"
   | "restaurantHubTitle"
@@ -214,12 +210,6 @@ const EN: Record<BotMessageKey, string> = {
   addressHint: "📍 Send your delivery address (area / street).\n↩️ _Type *0* to cancel_",
   extraDetailsHint:
     "💬 *Extra details* (required)\nGate, house color, door name, floor…\n↩️ _Type *0* to change address_",
-  paymentTimingPrompt:
-    "💳 *How do you want to pay?*\n\n1️⃣ Pay now (recommended — mobile money before delivery)\n2️⃣ Pay on delivery (send request to admin first)",
-  payLaterPlaced:
-    "📨 *Request sent!* {ref}\n\nAdmin will review your pay-on-delivery request. We will notify you when your order is approved.",
-  payDeliveryChoose: "💳 *Pay for which order?*\nReply with the order *number*.",
-  noOrdersToPay: "No delivered orders waiting for payment right now.",
   menuGrocery: "Grocery",
   groceryHubTitle:
     "🛒 *Grocery*\nWhat would you like?\n\n1️⃣ Shop now (one-time order)\n2️⃣ Subscribe (weekly / monthly delivery)",
@@ -393,12 +383,6 @@ const SW: Record<BotMessageKey, string> = {
   addressHint: "📍 Tuma anwani ya kufikishia (eneo / mtaa).\n↩️ _Andika *0* kughairi_",
   extraDetailsHint:
     "💬 *Maelezo ya ziada* (lazima)\nMlango, rangi ya nyumba, jina la mlango, ghorofa…\n↩️ _Andika *0* kubadilisha anwani_",
-  paymentTimingPrompt:
-    "💳 *Ungependa kulipiaje?*\n\n1️⃣ Lipa sasa (inapendekezwa — mobile money kabla ya mzigo)\n2️⃣ Lipa ukifika (tuma ombi kwa admin kwanza)",
-  payLaterPlaced:
-    "📨 *Ombi limetumwa!* {ref}\n\nAdmin ataangalia ombi lako la kulipia ukifika. Tutakujulisha oda ikikubaliwa.",
-  payDeliveryChoose: "💳 *Lipa oda ipi?*\nAndika *namba* ya oda.",
-  noOrdersToPay: "Hakuna oda iliyowasilishwa inayosubiri malipo kwa sasa.",
   menuGrocery: "Grocery",
   groceryHubTitle:
     "🛒 *Grocery*\nUnataka nini?\n\n1️⃣ Nunua leo (mara moja)\n2️⃣ Jiunge (utoaji kila wiki/mwezi)",

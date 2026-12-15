@@ -61,6 +61,11 @@ enum Channel {
   WHATSAPP
 }
 
+enum SupportMessageStatus {
+  OPEN
+  ANSWERED
+}
+
 // ===================== RESTAURANT (Monana Food) =====================
 
 enum MealSlot {
@@ -156,6 +161,7 @@ model User {
   customOrders  RestaurantCustomOrder[]
   cateringRequests CateringRequest[]
   passwordResets PasswordResetToken[]
+  supportMessages SupportMessage[]
 }
 
 model PasswordResetToken {
@@ -295,6 +301,27 @@ model SystemSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// Customer message to the Monana team (support inbox) with admin reply.
+model SupportMessage {
+  id          String               @id @default(cuid())
+  userId      String?
+  user        User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  phone       String
+  name        String?
+  message     String
+  reply       String?
+  status      SupportMessageStatus @default(OPEN)
+  /// Optional context, e.g. CATERING_QUOTE / SOCIAL_ORDER / GENERAL
+  contextKind String?
+  contextId   String?
+  createdAt   DateTime             @default(now())
+  repliedAt   DateTime?
+
+  @@index([phone, createdAt])
+  @@index([userId])
+  @@index([status, createdAt])
 }
 
 // ===================== GROCERY MODULE =====================

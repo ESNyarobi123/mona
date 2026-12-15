@@ -6,7 +6,7 @@ import { useAppLocale } from "../providers/AppLocaleProvider";
 import { apiGet, getStoredUser } from "../../lib/admin-api";
 import { formatDate, formatMoney } from "../../lib/format";
 import { orderStatusLabel, SLOT_I18N } from "../../lib/customer-i18n";
-import { canCustomerPayOrder, isPayOnDeliveryOrder, isPayOnDeliveryRejected, needsPayOnDeliveryApproval } from "@monana/utils";
+import { canCustomerPayOrder } from "@monana/utils";
 
 type OrderItem = { name: string; quantity: string | number };
 type Payment = { id?: string; status: string } | null;
@@ -47,6 +47,8 @@ const FILTER_IDS = ["ALL", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "D
 type FilterId = (typeof FILTER_IDS)[number];
 
 function canPayOrder(o: OrderRow) {
+  // Legacy pay-on-delivery orders remain read-only on customer views.
+  if (o.paymentTiming === "PAY_ON_DELIVERY") return false;
   return canCustomerPayOrder(o);
 }
 
@@ -54,18 +56,6 @@ function paymentStatusLabel(
   o: OrderRow,
   t: ReturnType<typeof useAppLocale>["t"]
 ) {
-  if (o.payment?.status === "PAID" || o.payment?.status === "AWAITING_CONFIRMATION") {
-    return `${t("payment")}: ${o.payment.status.replace(/_/g, " ")}`;
-  }
-  if (isPayOnDeliveryRejected(o)) {
-    return t("orderRejectedPayLaterAction");
-  }
-  if (isPayOnDeliveryOrder(o) && needsPayOnDeliveryApproval(o)) {
-    return t("orderAwaitingApproval");
-  }
-  if (isPayOnDeliveryOrder(o) && !o.submittedAt) {
-    return t("paymentOnDelivery");
-  }
   if (o.payment) {
     return `${t("payment")}: ${o.payment.status.replace(/_/g, " ")}`;
   }

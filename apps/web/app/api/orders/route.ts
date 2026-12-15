@@ -1,9 +1,8 @@
 import { createOrderSchema } from "@monana/types";
-import { createCheckoutIntent, createOrder, getUserOrders, listOrders } from "@monana/orders";
+import { createCheckoutIntent, getUserOrders, listOrders } from "@monana/orders";
 import { prisma } from "@monana/db";
 import type { BusinessModule } from "@monana/db";
 import { parsePagination } from "@monana/utils";
-import { notifyAdminPayOnDeliveryOrder } from "../../../lib/whatsapp";
 import { handle, ok, parseBody } from "../../../lib/api";
 import { ApiError, getAuth, isBotChannel, requireAdmin, requireSelfAdminOrBot } from "../../../lib/auth";
 
@@ -62,32 +61,9 @@ export async function POST(req: Request) {
     if (!user) throw new ApiError("Mtumiaji hajapatikani", 404);
 
     if (input.paymentTiming === "PAY_ON_DELIVERY") {
-      const order = await createOrder(input);
-      await notifyAdminPayOnDeliveryOrder({
-        id: order.id,
-        module: order.module,
-        channel: order.channel,
-        total: Number(order.total),
-        address: order.address,
-        note: order.note,
-        mealSlot: order.mealSlot,
-        customer: order.user ?? user,
-        items: order.items.map((i) => ({
-          name: i.name,
-          quantity: Number(i.quantity),
-          price: Number(i.price),
-        })),
-      });
-      return ok(
-        {
-          id: order.id,
-          kind: "ORDER",
-          module: order.module,
-          total: order.total,
-          status: order.status,
-          paymentTiming: order.paymentTiming,
-        },
-        201
+      throw new ApiError(
+        "Pay on delivery is no longer available. Please pay now with mobile money before delivery.",
+        400
       );
     }
 

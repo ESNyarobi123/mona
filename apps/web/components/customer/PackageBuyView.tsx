@@ -65,7 +65,6 @@ export function PackageBuyView({ packageId }: { packageId: string }) {
   const [giftToName, setGiftToName] = useState("");
   const [giftToPhone, setGiftToPhone] = useState("");
   const [selectedSlot, setSelectedSlot] = useState("");
-  const [paymentTiming, setPaymentTiming] = useState<"PAY_NOW" | "PAY_ON_DELIVERY">("PAY_NOW");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -147,20 +146,15 @@ export function PackageBuyView({ packageId }: { packageId: string }) {
         address: address.trim(),
         note: note.trim(),
         scheduledFor: selectedSlot,
-        paymentTiming,
+        paymentTiming: "PAY_NOW",
       };
       if (giftToName.trim()) body.giftToName = giftToName.trim();
       if (giftToPhone.trim()) body.giftToPhone = giftToPhone.trim();
 
-      const order = await apiPost<{ id: string; kind?: string }>("/api/orders", body);
+      const order = await apiPost<{ id: string }>("/api/orders", body);
 
-      if (order.kind === "ORDER") {
-        setSuccess(t("checkoutPayLaterRequestSent"));
-        setTimeout(() => router.push("/grocery/orders"), 800);
-      } else {
-        setSuccess(t("checkoutCreated"));
-        setTimeout(() => router.push(`/pay/${order.id}`), 800);
-      }
+      setSuccess(t("checkoutCreated"));
+      setTimeout(() => router.push(`/pay/${order.id}`), 800);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("orderFailed"));
     } finally {
@@ -367,18 +361,8 @@ export function PackageBuyView({ packageId }: { packageId: string }) {
             </div>
           </header>
           <div className="checkout-payment-timing">
-            <label
-              className={`checkout-payment-timing__option ${
-                paymentTiming === "PAY_NOW" ? "checkout-payment-timing__option--active" : ""
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentTiming"
-                value="PAY_NOW"
-                checked={paymentTiming === "PAY_NOW"}
-                onChange={() => setPaymentTiming("PAY_NOW")}
-              />
+            <label className="checkout-payment-timing__option checkout-payment-timing__option--active">
+              <input type="radio" name="paymentTiming" value="PAY_NOW" checked readOnly />
               <span className="checkout-payment-timing__copy">
                 <span className="checkout-payment-timing__label">
                   {t("paymentTimingNow")}
@@ -388,24 +372,7 @@ export function PackageBuyView({ packageId }: { packageId: string }) {
                 </span>
               </span>
             </label>
-            <label
-              className={`checkout-payment-timing__option ${
-                paymentTiming === "PAY_ON_DELIVERY" ? "checkout-payment-timing__option--active" : ""
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentTiming"
-                value="PAY_ON_DELIVERY"
-                checked={paymentTiming === "PAY_ON_DELIVERY"}
-                onChange={() => setPaymentTiming("PAY_ON_DELIVERY")}
-              />
-              <span>{t("paymentTimingLater")}</span>
-            </label>
           </div>
-          {paymentTiming === "PAY_ON_DELIVERY" ? (
-            <p className="checkout-page__footer-hint">{t("payOnDeliveryNote")}</p>
-          ) : null}
         </section>
 
         <CheckoutGiftFields
@@ -431,11 +398,7 @@ export function PackageBuyView({ packageId }: { packageId: string }) {
             <span>{t("youPay")}</span>
             <strong>{formatMoney(grandTotal)}</strong>
           </div>
-          <p className="checkout-page__footer-hint">
-            {paymentTiming === "PAY_ON_DELIVERY"
-              ? t("payOnDeliveryNote")
-              : t("paymentAfterConfirm")}
-          </p>
+          <p className="checkout-page__footer-hint">{t("paymentAfterConfirm")}</p>
           <button
             type="submit"
             className="landing-btn checkout-page__submit landing-btn--orange"
@@ -446,9 +409,7 @@ export function PackageBuyView({ packageId }: { packageId: string }) {
               ? t("submittingOrder")
               : success
                 ? t("orderSubmitted")
-                : paymentTiming === "PAY_ON_DELIVERY"
-                  ? t("sendPayLaterRequest")
-                  : t("confirmOrderStep")}
+                : t("confirmOrderStep")}
           </button>
           <Link href="/grocery/packages" className="checkout-page__continue">
             {t("buyPackageBack")}

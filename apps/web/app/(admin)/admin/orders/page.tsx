@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { apiGet, apiPatch, apiPost, normalizeApiList } from "../../../../lib/admin-api";
+import { apiGet, apiPatch, normalizeApiList } from "../../../../lib/admin-api";
 import { formatMoney } from "../../../../lib/format";
 import { orderRef, userInitials } from "../../../../lib/admin-dashboard";
 import { orderStatusLabel } from "../../../../lib/customer-i18n";
@@ -89,8 +89,6 @@ type OrderGridProps = {
   onSelect: (order: Order) => void;
   onAdvance: (id: string, status: string) => void;
   onCancel: (id: string) => void;
-  onApproveRequest: (id: string) => void;
-  onRejectRequest: (id: string) => void;
 };
 
 function OrderGrid({
@@ -103,8 +101,6 @@ function OrderGrid({
   onSelect,
   onAdvance,
   onCancel,
-  onApproveRequest,
-  onRejectRequest,
 }: OrderGridProps) {
   return (
     <ul className="admin-order-grid">
@@ -113,7 +109,7 @@ function OrderGrid({
         const busy = busyId === o.id;
         const needsApproval = needsPayOnDeliveryApproval(o);
         const podRejected = isPayOnDeliveryRejected(o);
-        const advanceBlocked = !needsApproval && !podRejected && next ? orderFulfillmentBlockedReason(o, locale) : null;
+        const advanceBlocked = next ? orderFulfillmentBlockedReason(o, locale) : null;
         const previewItems = o.items.slice(0, 3);
         const extraCount = Math.max(0, o.items.length - previewItems.length);
 
@@ -202,26 +198,7 @@ function OrderGrid({
                 <button type="button" className="admin-btn secondary sm" onClick={() => onSelect(o)}>
                   {t("viewOrderDetails")}
                 </button>
-                {needsApproval ? (
-                  <>
-                    <button
-                      type="button"
-                      className="admin-btn sm"
-                      disabled={busy}
-                      onClick={() => onApproveRequest(o.id)}
-                    >
-                      {t("confirm")}
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-btn sm danger"
-                      disabled={busy}
-                      onClick={() => onRejectRequest(o.id)}
-                    >
-                      {t("reject")}
-                    </button>
-                  </>
-                ) : next ? (
+                {next ? (
                   <button
                     type="button"
                     className="admin-btn sm"
@@ -292,13 +269,12 @@ export default function AdminOrdersPage() {
 
   const stats = useMemo(() => {
     const pending = orders.filter((o) => PENDING_STATUSES.has(o.status)).length;
-    const payLaterPending = orders.filter((o) => needsPayOnDeliveryApproval(o)).length;
     const restaurant = orders.filter((o) => o.module === "RESTAURANT").length;
     const grocery = orders.filter((o) => o.module === "GROCERY").length;
     const catering = orders.filter((o) => o.module === "CATERING").length;
     const value = orders.reduce((sum, o) => sum + Number(o.total), 0);
     const delivered = orders.filter((o) => o.status === "DELIVERED").length;
-    return { pending, payLaterPending, restaurant, grocery, catering, value, delivered };
+    return { pending, restaurant, grocery, catering, value, delivered };
   }, [orders]);
 
   const restaurantOrders = useMemo(
@@ -341,34 +317,6 @@ export default function AdminOrdersPage() {
     }
   }
 
-  async function approveRequest(id: string) {
-    if (!confirm(t("approvePayLaterRequestPrompt"))) return;
-    setBusyId(id);
-    try {
-      const updated = await apiPost<Order>(`/api/orders/${id}/approve-request`, {});
-      load();
-      if (selected?.id === id) setSelected(updated);
-    } catch (e) {
-      alert(e instanceof Error ? e.message : t("error"));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function rejectRequest(id: string) {
-    if (!confirm(t("rejectPayLaterRequestPrompt"))) return;
-    setBusyId(id);
-    try {
-      const updated = await apiPost<Order>(`/api/orders/${id}/reject-request`, {});
-      load();
-      if (selected?.id === id) setSelected(updated);
-    } catch (e) {
-      alert(e instanceof Error ? e.message : t("error"));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   function statusLabel(status: string) {
     if (!status) return t("allStatuses");
     return orderStatusLabel(locale, status);
@@ -395,11 +343,7 @@ export default function AdminOrdersPage() {
         <AdminKpiCard
           label={t("pendingShort")}
           value={stats.pending}
-          trend={
-            stats.payLaterPending
-              ? tf("payLaterRequestsCount", { n: stats.payLaterPending })
-              : t("needsAction")
-          }
+          trend={t("needsAction")}
           tone="warning"
           trendUp={false}
         />
@@ -496,8 +440,6 @@ export default function AdminOrdersPage() {
                 onSelect={setSelected}
                 onAdvance={advance}
                 onCancel={cancel}
-                onApproveRequest={approveRequest}
-                onRejectRequest={rejectRequest}
               />
             )}
           </AdminPanel>
@@ -523,8 +465,6 @@ export default function AdminOrdersPage() {
                 onSelect={setSelected}
                 onAdvance={advance}
                 onCancel={cancel}
-                onApproveRequest={approveRequest}
-                onRejectRequest={rejectRequest}
               />
             )}
           </AdminPanel>
@@ -550,8 +490,6 @@ export default function AdminOrdersPage() {
                 onSelect={setSelected}
                 onAdvance={advance}
                 onCancel={cancel}
-                onApproveRequest={approveRequest}
-                onRejectRequest={rejectRequest}
               />
             )}
           </AdminPanel>
@@ -659,8 +597,7 @@ export default function AdminOrdersPage() {
                 </section>
               ) : null}
 
-              {!needsPayOnDeliveryApproval(selected) &&
-              NEXT_STATUS[selected.status] &&
+              {NEXT_STATUS[selected.status] &&
               orderFulfillmentBlockedReason(selected, locale) ? (
                 <div className="admin-payment-card__alert">
                   <span aria-hidden>💳</span>
@@ -674,26 +611,7 @@ export default function AdminOrdersPage() {
                   <strong>{formatMoney(selected.total)}</strong>
                 </div>
                 <div className="admin-order-detail__actions">
-                  {needsPayOnDeliveryApproval(selected) ? (
-                    <>
-                      <button
-                        type="button"
-                        className="admin-btn"
-                        disabled={busyId === selected.id}
-                        onClick={() => approveRequest(selected.id)}
-                      >
-                        {t("confirm")}
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-btn danger"
-                        disabled={busyId === selected.id}
-                        onClick={() => rejectRequest(selected.id)}
-                      >
-                        {t("reject")}
-                      </button>
-                    </>
-                  ) : NEXT_STATUS[selected.status] ? (
+                  {NEXT_STATUS[selected.status] ? (
                     <button
                       type="button"
                       className="admin-btn"

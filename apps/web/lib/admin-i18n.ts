@@ -262,14 +262,6 @@ export const ADMIN_MESSAGES = {
   paymentId: { en: "Payment ID", sw: "Kitambulisho cha malipo" },
   confirmPaymentPrompt: { en: "Confirm this payment as received?", sw: "Thibitisha malipo haya yamepokelewa?" },
   rejectPaymentPrompt: { en: "Reject this payment?", sw: "Kataa malipo haya?" },
-  confirmPayOnDeliveryPrompt: {
-    en: "Approve this payment and submit the customer's order?",
-    sw: "Kubali malipo na kuwasilisha oda ya mteja?",
-  },
-  rejectPayOnDeliveryPrompt: {
-    en: "Reject payment? The order will not be submitted.",
-    sw: "Kataa malipo? Oda haitawasilishwa.",
-  },
   payOnDeliveryAwaiting: {
     en: "Pay on delivery — approve to submit order",
     sw: "Lipa ukifika — kubali ili oda iwasilishwe",
@@ -278,19 +270,10 @@ export const ADMIN_MESSAGES = {
     en: "Pay-on-delivery request — approve to submit order",
     sw: "Ombi la kulipia ukifika — kubali ili oda iwasilishwe",
   },
-  approvePayLaterRequestPrompt: {
-    en: "Approve this pay-on-delivery request and submit the order?",
-    sw: "Kubali ombi la kulipia ukifika na kuwasilisha oda?",
-  },
-  rejectPayLaterRequestPrompt: {
-    en: "Reject this request? The customer can pay now or cancel the order — they cannot request pay-on-delivery again.",
-    sw: "Kataa ombi hili? Mteja anaweza kulipa sasa au kufuta oda — hawezi kuomba kulipia baadaye tena.",
-  },
   payLaterRejectedAwaitingPayment: {
     en: "Pay-on-delivery rejected — waiting for customer to pay or cancel",
     sw: "Kulipia baadaye kumekataliwa — mteja alipe sasa au afute oda",
   },
-  payLaterRequestsCount: { en: "{n} awaiting approval", sw: "{n} zinasubiri idhini" },
   totalAmount: { en: "Total amount", sw: "Jumla ya kiasi" },
   awaitingCount: { en: "{n} awaiting", sw: "{n} yanasubiri" },
   paidCount: { en: "{n} paid", sw: "{n} yamelipwa" },
@@ -1138,6 +1121,40 @@ export const ADMIN_MESSAGES = {
   marketStatus_OPEN: { en: "Open", sw: "Wazi" },
   marketStatus_LOCKED: { en: "Locked", sw: "Imefungwa" },
   marketStatus_COMPLETED: { en: "Completed", sw: "Imekamilika" },
+
+  // ── Customer messages (support inbox) ──
+  messages: { en: "Messages", sw: "Ujumbe" },
+  messagesAdminDesc: {
+    en: "Messages sent by customers to the Monana team. Open a message to reply — replies are also sent on WhatsApp.",
+    sw: "Ujumbe unaotumwa na wateja kwa timu ya Monana. Fungua ujumbe kujibu — majibu pia yanatumwa kwa WhatsApp.",
+  },
+  messagesEmpty: { en: "No customer messages yet.", sw: "Hakuna ujumbe wa wateja bado." },
+  messagesFilterAll: { en: "All messages", sw: "Ujumbe wote" },
+  messagesStatusOpen: { en: "Open", sw: "Wazi" },
+  messagesStatusAnswered: { en: "Answered", sw: "Umejibiwa" },
+  messagesOpenThread: { en: "Open message", sw: "Fungua ujumbe" },
+  messagesThreadTitle: { en: "Customer message", sw: "Ujumbe wa mteja" },
+  messagesFrom: { en: "From", sw: "Kutoka" },
+  messagesContext: { en: "Context", sw: "Muktadha" },
+  messagesSentAt: { en: "Sent", sw: "Umetumwa" },
+  messagesReplyLabel: { en: "Your reply", sw: "Jibu lako" },
+  messagesReplyPlaceholder: {
+    en: "Type your reply to the customer…",
+    sw: "Andika jibu lako kwa mteja…",
+  },
+  messagesReplySend: { en: "Send reply", sw: "Tuma jibu" },
+  messagesReplySending: { en: "Sending…", sw: "Inatuma…" },
+  messagesReplyRequired: { en: "Type a reply first.", sw: "Andika jibu kwanza." },
+  messagesReplySaved: { en: "Reply saved.", sw: "Jibu limehifadhiwa." },
+  messagesReplySentWhatsApp: {
+    en: "Reply saved and sent to the customer on WhatsApp.",
+    sw: "Jibu limehifadhiwa na kutumwa kwa mteja kwa WhatsApp.",
+  },
+  messagesReplyNotDelivered: {
+    en: "Reply saved. WhatsApp delivery failed — the customer can still see it on the support page.",
+    sw: "Jibu limehifadhiwa. Kutuma kwa WhatsApp kumeshindikana — mteja bado anaweza kuliona kwenye ukurasa wa msaada.",
+  },
+  messagesNoReplyYet: { en: "Not answered yet.", sw: "Bado haijajibiwa." },
 } as const;
 
 export type AdminMessageKey = keyof typeof ADMIN_MESSAGES;
