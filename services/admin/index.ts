@@ -45,8 +45,9 @@ export async function getOverviewStats() {
     }),
   ]);
 
+  // Revenue = orders actually paid (payment confirmed). Pending/unpaid orders must not count.
   const revenueToday = await prisma.order.aggregate({
-    where: { createdAt: { gte: today }, status: { not: "CANCELLED" } },
+    where: { createdAt: { gte: today }, status: { not: "CANCELLED" }, payment: { status: "PAID" } },
     _sum: { total: true },
   });
 
@@ -80,7 +81,12 @@ export async function getRestaurantStats() {
         where: { module: "RESTAURANT", status: { in: ["PENDING", "CONFIRMED", "PREPARING"] } },
       }),
       prisma.order.aggregate({
-        where: { module: "RESTAURANT", createdAt: { gte: today }, status: { not: "CANCELLED" } },
+        where: {
+          module: "RESTAURANT",
+          createdAt: { gte: today },
+          status: { not: "CANCELLED" },
+          payment: { status: "PAID" },
+        },
         _sum: { total: true },
       }),
       prisma.kitchenQueue.findMany({
@@ -160,7 +166,12 @@ export async function getGroceryStats() {
         where: { module: "GROCERY", status: { in: ["PENDING", "CONFIRMED", "PREPARING"] } },
       }),
       prisma.order.aggregate({
-        where: { module: "GROCERY", createdAt: { gte: today }, status: { not: "CANCELLED" } },
+        where: {
+          module: "GROCERY",
+          createdAt: { gte: today },
+          status: { not: "CANCELLED" },
+          payment: { status: "PAID" },
+        },
         _sum: { total: true },
       }),
     ]);
