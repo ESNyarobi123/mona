@@ -18,10 +18,20 @@ type SocialOrder = {
   mealSlot: string | null;
   status: string;
   quotedPrice: string | number | null;
+  itemsCost: string | number | null;
+  surcharge: string | number | null;
+  deliveryFee: string | number | null;
   adminNote: string | null;
   address: string | null;
   orderId: string | null;
   user: { name: string | null; phone: string };
+};
+
+type QuoteDraft = {
+  itemsCost: string;
+  surcharge: string;
+  deliveryFee: string;
+  adminNote: string;
 };
 
 type ListResponse = {
@@ -44,7 +54,7 @@ export default function AdminSocialOrdersPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [quoteDraft, setQuoteDraft] = useState<Record<string, string>>({});
+  const [quoteDraft, setQuoteDraft] = useState<Record<string, Partial<QuoteDraft>>>({});
   const [rejectTarget, setRejectTarget] = useState<SocialOrder | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
@@ -62,25 +72,70 @@ export default function AdminSocialOrdersPage() {
     load();
   }, [status]);
 
-  async function sendPrice(id: string) {
-    const raw = quoteDraft[id];
-    const quotedPrice = Number(raw);
-    if (!raw || !Number.isFinite(quotedPrice) || quotedPrice <= 0) {
+  function quoteDraftFor(row: SocialOrder): QuoteDraft {
+    const draft = quoteDraft[row.id] ?? {};
+    return {
+      itemsCost:
+        draft.itemsCost ??
+        (row.itemsCost != null
+          ? String(Number(row.itemsCost))
+          : row.quotedPrice != null
+            ? String(Number(row.quotedPrice))
+            : ""),
+      surcharge:
+        draft.surcharge ?? (row.surcharge != null ? String(Number(row.surcharge)) : "0"),
+      deliveryFee:
+        draft.deliveryFee ?? (row.deliveryFee != null ? String(Number(row.deliveryFee)) : "0"),
+      adminNote: draft.adminNote ?? "",
+    };
+  }
+
+  function setDraftField(id: string, field: keyof QuoteDraft, value: string) {
+    setQuoteDraft((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? {}), [field]: value },
+    }));
+  }
+
+  async function sendPrice(row: SocialOrder) {
+    const draft = quoteDraftFor(row);
+    const itemsCost = Number(draft.itemsCost);
+    const surcharge = draft.surcharge.trim() === "" ? 0 : Number(draft.surcharge);
+    const deliveryFee = draft.deliveryFee.trim() === "" ? 0 : Number(draft.deliveryFee);
+    if (
+      draft.itemsCost.trim() === "" ||
+      !Number.isFinite(itemsCost) ||
+      itemsCost < 0 ||
+      !Number.isFinite(surcharge) ||
+      surcharge < 0 ||
+      !Number.isFinite(deliveryFee) ||
+      deliveryFee < 0
+    ) {
+      setError(t("socialOrderQuoteInvalidAmounts"));
+      return;
+    }
+    const total = Math.round(itemsCost) + Math.round(surcharge) + Math.round(deliveryFee);
+    if (total <= 0) {
       setError(t("socialOrderPriceRequired"));
       return;
     }
 
-    setBusyId(id);
+    setBusyId(row.id);
     setError("");
     setSuccess("");
     try {
       const result = await apiPost<SocialOrder & { payPath?: string; priceLabel?: string }>(
-        `/api/restaurant/social-orders/${id}/send-quote`,
-        { quotedPrice }
+        `/api/restaurant/social-orders/${row.id}/send-quote`,
+        {
+          itemsCost: Math.round(itemsCost),
+          surcharge: Math.round(surcharge),
+          deliveryFee: Math.round(deliveryFee),
+          adminNote: draft.adminNote.trim() || undefined,
+        }
       );
       setSuccess(
         t("socialOrderPriceSent")
-          .replace("{price}", result.priceLabel ?? formatMoney(quotedPrice))
+          .replace("{price}", result.priceLabel ?? formatMoney(total))
           .replace("{phone}", result.user.phone)
       );
       load();
@@ -252,23 +307,123 @@ export default function AdminSocialOrdersPage() {
                         </td>
                         <td>
                           {canQuote ? (
-                            <input
-                              className="admin-input"
-                              style={{ width: "8rem" }}
-                              type="number"
-                              min={1}
-                              step={500}
-                              placeholder="18500"
-                              value={
-                                quoteDraft[row.id] ??
-                                (row.quotedPrice != null ? String(Number(row.quotedPrice)) : "")
-                              }
-                              onChange={(e) =>
-                                setQuoteDraft((prev) => ({ ...prev, [row.id]: e.target.value }))
-                              }
-                            />
+                            <div style={{ display: "grid", gap: "0.35rem" }}>
+                              <label className="admin-crud-form__label" htmlFor={`so-items-${row.id}`}>
+                                {t("socialOrderQuoteItemsCost")}
+                                <input
+                                  id={`so-items-${row.id}`}
+                                  className="admin-input"
+                                  style={{ width: "8rem" }}
+                                  type="number"
+                                  min={0}
+                                  step={500}
+                                  placeholder="18500"
+                                  value={quoteDraftFor(row).itemsCost}
+                                  onChange={(e) =>
+                                    setDraftField(row.id, "itemsCost", e.target.value)
+                                  }
+                                  aria-label={t("socialOrderQuoteItemsCost")}
+                                  data-testid="social-order-items-cost"
+                                />
+                              </label>
+                              <label
+                                className="admin-crud-form__label"
+                                htmlFor={`so-surcharge-${row.id}`}
+                              >
+                                {t("socialOrderQuoteSurcharge")}
+                                <input
+                                  id={`so-surcharge-${row.id}`}
+                                  className="admin-input"
+                                  style={{ width: "8rem" }}
+                                  type="number"
+                                  min={0}
+                                  step={500}
+                                  placeholder="0"
+                                  value={quoteDraftFor(row).surcharge}
+                                  onChange={(e) =>
+                                    setDraftField(row.id, "surcharge", e.target.value)
+                                  }
+                                  aria-label={t("socialOrderQuoteSurcharge")}
+                                  data-testid="social-order-surcharge"
+                                />
+                              </label>
+                              <label
+                                className="admin-crud-form__label"
+                                htmlFor={`so-delivery-${row.id}`}
+                              >
+                                {t("socialOrderQuoteDeliveryFee")}
+                                <input
+                                  id={`so-delivery-${row.id}`}
+                                  className="admin-input"
+                                  style={{ width: "8rem" }}
+                                  type="number"
+                                  min={0}
+                                  step={500}
+                                  placeholder="0"
+                                  value={quoteDraftFor(row).deliveryFee}
+                                  onChange={(e) =>
+                                    setDraftField(row.id, "deliveryFee", e.target.value)
+                                  }
+                                  aria-label={t("socialOrderQuoteDeliveryFee")}
+                                  data-testid="social-order-delivery-fee"
+                                />
+                              </label>
+                              <label
+                                className="admin-crud-form__label"
+                                htmlFor={`so-note-${row.id}`}
+                              >
+                                {t("socialOrderQuoteNote")}
+                                <input
+                                  id={`so-note-${row.id}`}
+                                  className="admin-input"
+                                  style={{ width: "10rem" }}
+                                  type="text"
+                                  value={quoteDraftFor(row).adminNote}
+                                  onChange={(e) =>
+                                    setDraftField(row.id, "adminNote", e.target.value)
+                                  }
+                                  placeholder={t("socialOrderQuoteNotePlaceholder")}
+                                  aria-label={t("socialOrderQuoteNote")}
+                                  data-testid="social-order-admin-note"
+                                />
+                              </label>
+                              <small data-testid="social-order-quote-total">
+                                {t("socialOrderQuoteTotal")}:{" "}
+                                {formatMoney(
+                                  Math.max(
+                                    0,
+                                    (Number(quoteDraftFor(row).itemsCost) || 0) +
+                                      (Number(quoteDraftFor(row).surcharge) || 0) +
+                                      (Number(quoteDraftFor(row).deliveryFee) || 0)
+                                  )
+                                )}
+                              </small>
+                            </div>
                           ) : row.quotedPrice != null ? (
-                            formatMoney(Number(row.quotedPrice))
+                            <>
+                              {formatMoney(Number(row.quotedPrice))}
+                              {row.itemsCost != null ? (
+                                <>
+                                  <br />
+                                  <small data-testid="social-order-quote-breakdown">
+                                    {t("socialOrderQuoteItemsCost")}:{" "}
+                                    {formatMoney(Number(row.itemsCost))} ·{" "}
+                                    {t("socialOrderQuoteSurcharge")}:{" "}
+                                    {formatMoney(Number(row.surcharge ?? 0))} ·{" "}
+                                    {t("socialOrderQuoteDeliveryFee")}:{" "}
+                                    {formatMoney(Number(row.deliveryFee ?? 0))}
+                                  </small>
+                                </>
+                              ) : null}
+                              {row.adminNote && row.status !== "REJECTED" ? (
+                                <>
+                                  <br />
+                                  <small data-testid="social-order-quote-note">
+                                    {row.adminNote}
+                                  </small>
+                                </>
+                              ) : null}
+                            </>
                           ) : (
                             "—"
                           )}
@@ -280,7 +435,8 @@ export default function AdminSocialOrdersPage() {
                                 type="button"
                                 className="admin-btn sm"
                                 disabled={busyId === row.id}
-                                onClick={() => sendPrice(row.id)}
+                                onClick={() => sendPrice(row)}
+                                data-testid="social-order-send-price"
                               >
                                 {t("socialOrderSendPrice")}
                               </button>

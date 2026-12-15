@@ -621,6 +621,12 @@ model RestaurantCustomOrder {
   address              String?
   /// Admin quote after reviewing the request (TZS) — total to pay
   quotedPrice          Decimal?          @db.Decimal(12, 2)
+  /// Emergency order itemized quote: items cost (Bidhaa)
+  itemsCost            Decimal?          @db.Decimal(12, 2)
+  /// Emergency order itemized quote: admin-chosen extra (Ziada)
+  surcharge            Decimal?          @db.Decimal(12, 2)
+  /// Emergency order itemized quote: delivery/transport cost (Usafiri)
+  deliveryFee          Decimal?          @db.Decimal(12, 2)
   adminNote            String?
   /// Linked PAY_NOW Order created when admin sends the quote
   orderId              String?           @unique
@@ -702,6 +708,8 @@ model CateringRequest {
   /// Total quote (pricePerHead * guestCount, or admin custom quote)
   quotedPrice         Decimal?              @db.Decimal(12, 2)
   adminNote           String?
+  /// Reason given by the customer when they cancel the request
+  cancellationReason  String?
   orderId             String?               @unique
   quotedAt            DateTime?
   channel             Channel               @default(WEB)

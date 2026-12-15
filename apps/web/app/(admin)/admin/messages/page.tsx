@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { apiGet, apiPost } from "../../../../lib/admin-api";
 import { AdminPageHeader } from "../../../../components/admin/AdminPageHeader";
 import { AdminPanel } from "../../../../components/admin/dashboard/AdminPanel";
@@ -106,6 +107,17 @@ export default function AdminMessagesPage() {
     return value;
   }
 
+  function contextTarget(row: { contextKind: string | null; contextId: string | null }) {
+    if (!row.contextKind) return null;
+    if (row.contextKind === "CATERING_QUOTE") {
+      return { label: t("messagesContextCateringQuote"), href: "/admin/catering" };
+    }
+    if (row.contextKind === "SOCIAL_ORDER") {
+      return { label: t("messagesContextSocialOrder"), href: "/admin/restaurant/social-orders" };
+    }
+    return { label: row.contextKind, href: null as string | null };
+  }
+
   return (
     <div className="admin-dash">
       <AdminPageHeader
@@ -162,8 +174,20 @@ export default function AdminMessagesPage() {
                         {row.contextKind ? (
                           <>
                             <br />
-                            <small>
-                              {t("messagesContext")}: {row.contextKind}
+                            <small data-testid="message-context-label">
+                              {t("messagesContext")}: {contextTarget(row)?.label ?? row.contextKind}
+                              {contextTarget(row)?.href ? (
+                                <>
+                                  {" · "}
+                                  <Link
+                                    href={contextTarget(row)!.href!}
+                                    className="admin-link"
+                                    data-testid="message-context-link"
+                                  >
+                                    {t("messagesOpenContext")} →
+                                  </Link>
+                                </>
+                              ) : null}
                             </small>
                           </>
                         ) : null}
@@ -231,9 +255,21 @@ export default function AdminMessagesPage() {
                   <StatusBadge status={selected.status} />
                 </p>
                 {selected.contextKind ? (
-                  <p className="admin-order-detail__text">
-                    {t("messagesContext")}: {selected.contextKind}
+                  <p className="admin-order-detail__text" data-testid="message-context-detail">
+                    {t("messagesContext")}: {contextTarget(selected)?.label ?? selected.contextKind}
                     {selected.contextId ? ` · ${selected.contextId}` : ""}
+                    {contextTarget(selected)?.href ? (
+                      <>
+                        {" · "}
+                        <Link
+                          href={contextTarget(selected)!.href!}
+                          className="admin-link"
+                          data-testid="message-context-link"
+                        >
+                          {t("messagesOpenContext")} →
+                        </Link>
+                      </>
+                    ) : null}
                   </p>
                 ) : null}
               </section>

@@ -117,6 +117,34 @@ export const ADMIN_MESSAGES = {
     sw: "Oda za vifurushi & nukuu. Thibitisha baada tu ya malipo (hakuna COD).",
   },
   cateringEmpty: { en: "No catering requests yet.", sw: "Hakuna maombi ya catering bado." },
+  cateringRejectTitle: { en: "Reject catering request", sw: "Kataa ombi la catering" },
+  cateringRejectDesc: {
+    en: "Tell the customer why this request is being rejected. They will see the reason on their requests page and receive it on WhatsApp.",
+    sw: "Mweleze mteja kwa nini ombi hili linakataliwa. Ataona sababu kwenye ukurasa wake wa maombi na atapokea kwa WhatsApp.",
+  },
+  cateringRejectReasonLabel: { en: "Reason for rejection", sw: "Sababu ya kukataa" },
+  cateringRejectReasonPlaceholder: {
+    en: "e.g. Venue date is unavailable",
+    sw: "mf. Tarehe ya tukio haipatikani",
+  },
+  cateringRejectReasonRequired: {
+    en: "Enter a reason before rejecting this request.",
+    sw: "Weka sababu kabla ya kukataa ombi hili.",
+  },
+  cateringRejectConfirm: { en: "Reject request", sw: "Kataa ombi" },
+  cateringRejectCancel: { en: "Cancel", sw: "Ghairi" },
+  cateringRejected: {
+    en: "Request rejected. The reason was saved and sent to the customer on WhatsApp.",
+    sw: "Ombi limekataliwa. Sababu imehifadhiwa na kutumwa kwa mteja kwa WhatsApp.",
+  },
+  cateringReasonShort: { en: "Reason", sw: "Sababu" },
+  cateringCancelReasonShort: { en: "Cancellation reason", sw: "Sababu ya kufuta" },
+  cateringDeletePermanently: { en: "Delete permanently", sw: "Futa kabisa" },
+  cateringDeleteConfirm: {
+    en: "Delete permanently? This cannot be undone.",
+    sw: "Futa kabisa? Hii haiwezi kurudishwa.",
+  },
+  cateringDeleted: { en: "Request deleted permanently.", sw: "Ombi limefutwa kabisa." },
   cateringKindAll: { en: "All kinds", sw: "Aina zote" },
   cateringKindPackage: { en: "Packages", sw: "Vifurushi" },
   cateringKindQuote: { en: "Custom quotes", sw: "Nukuu maalum" },
@@ -158,6 +186,19 @@ export const ADMIN_MESSAGES = {
   socialOrderPriceSent: {
     en: "Price {price} sent to {phone}. Cooking starts only after they pay.",
     sw: "Bei {price} imetumwa kwa {phone}. Kupika kunaanzia baada tu ya malipo.",
+  },
+  socialOrderQuoteItemsCost: { en: "Items (Bidhaa)", sw: "Bidhaa" },
+  socialOrderQuoteSurcharge: { en: "Surcharge (Ziada)", sw: "Ziada" },
+  socialOrderQuoteDeliveryFee: { en: "Delivery (Usafiri)", sw: "Usafiri" },
+  socialOrderQuoteTotal: { en: "Total", sw: "Jumla" },
+  socialOrderQuoteNote: { en: "Note (optional)", sw: "Maelezo (si lazima)" },
+  socialOrderQuoteNotePlaceholder: {
+    en: "Reason / extra note for the customer",
+    sw: "Sababu / maelezo ya ziada kwa mteja",
+  },
+  socialOrderQuoteInvalidAmounts: {
+    en: "Enter valid amounts (0 or more). Items cost is required.",
+    sw: "Weka kiasi sahihi (0 au zaidi). Bidhaa ni lazima.",
   },
   socialOrderRejectTitle: { en: "Reject Special Order", sw: "Kataa Special Order" },
   socialOrderRejectDesc: {
@@ -1178,6 +1219,9 @@ export const ADMIN_MESSAGES = {
   messagesThreadTitle: { en: "Customer message", sw: "Ujumbe wa mteja" },
   messagesFrom: { en: "From", sw: "Kutoka" },
   messagesContext: { en: "Context", sw: "Muktadha" },
+  messagesContextCateringQuote: { en: "Catering quote", sw: "Nukuu ya catering" },
+  messagesContextSocialOrder: { en: "Special order", sw: "Special order" },
+  messagesOpenContext: { en: "Open", sw: "Fungua" },
   messagesSentAt: { en: "Sent", sw: "Umetumwa" },
   messagesReplyLabel: { en: "Your reply", sw: "Jibu lako" },
   messagesReplyPlaceholder: {

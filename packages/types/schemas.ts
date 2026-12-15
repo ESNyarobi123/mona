@@ -169,11 +169,22 @@ export const updateCustomOrderSchema = z.object({
   adminNote: z.string().trim().max(1000).nullable().optional(),
 });
 
-/** Admin: send RFQ price for a Social Order (pay-before-cook, no COD). */
-export const sendSocialOrderQuoteSchema = z.object({
-  quotedPrice: z.coerce.number().positive("Bei lazima iwe zaidi ya 0"),
-  adminNote: z.string().trim().max(1000).nullable().optional(),
-});
+/**
+ * Admin: send RFQ price for a Social Order (pay-before-cook, no COD).
+ * Legacy: quotedPrice only.
+ * Emergency/itemized: itemsCost + surcharge + deliveryFee → total = sum.
+ */
+export const sendSocialOrderQuoteSchema = z
+  .object({
+    quotedPrice: z.coerce.number().positive("Bei lazima iwe zaidi ya 0").optional(),
+    itemsCost: z.coerce.number().nonnegative("Bidhaa haiwezi kuwa chini ya 0").optional(),
+    surcharge: z.coerce.number().nonnegative("Ziada haiwezi kuwa chini ya 0").optional(),
+    deliveryFee: z.coerce.number().nonnegative("Usafiri hauwezi kuwa chini ya 0").optional(),
+    adminNote: z.string().trim().max(1000).nullable().optional(),
+  })
+  .refine((v) => v.itemsCost !== undefined || v.quotedPrice !== undefined, {
+    message: "Weka kiasi cha bidhaa au bei",
+  });
 
 export const unitCodeSchema = z
   .string()

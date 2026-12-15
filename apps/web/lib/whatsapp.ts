@@ -9,6 +9,7 @@ export {
   notifyCustomerSocialOrderRejected,
   notifyAdminCateringRequest,
   notifyCustomerCateringQuote,
+  notifyCustomerCateringRejected,
   notifyAdminPaymentSubmitted,
   notifyAdminPaymentConfirmed,
   notifyAdminPayOnDeliveryOrder,

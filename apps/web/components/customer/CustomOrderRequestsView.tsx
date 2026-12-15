@@ -15,6 +15,9 @@ type CustomOrderRow = {
   address: string | null;
   status: string;
   quotedPrice: string | number | null;
+  itemsCost: string | number | null;
+  surcharge: string | number | null;
+  deliveryFee: string | number | null;
   orderId: string | null;
   paymentStatus?: string | null;
   adminNote: string | null;
@@ -168,7 +171,25 @@ export function CustomOrderRequestsView() {
                 ) : row.adminNote ? (
                   <p className="custom-order-request-card__meta">📝 {row.adminNote}</p>
                 ) : null}
-                {row.quotedPrice != null ? (
+                {row.itemsCost != null ? (
+                  <div
+                    className="custom-order-request-card__breakdown"
+                    data-testid="custom-order-quote-breakdown"
+                  >
+                    <p className="custom-order-request-card__meta">
+                      {t("quoteBreakdownItems")}: {formatMoney(Number(row.itemsCost))}
+                    </p>
+                    <p className="custom-order-request-card__meta">
+                      {t("quoteBreakdownSurcharge")}: {formatMoney(Number(row.surcharge ?? 0))}
+                    </p>
+                    <p className="custom-order-request-card__meta">
+                      {t("quoteBreakdownDelivery")}: {formatMoney(Number(row.deliveryFee ?? 0))}
+                    </p>
+                    <p className="custom-order-request-card__price">
+                      {t("quoteBreakdownTotal")}: {formatMoney(Number(row.quotedPrice ?? 0))}
+                    </p>
+                  </div>
+                ) : row.quotedPrice != null ? (
                   <p className="custom-order-request-card__price">
                     {t("customOrderQuotedPrice")}: {formatMoney(Number(row.quotedPrice))}
                   </p>

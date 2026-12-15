@@ -106,6 +106,14 @@ export function OrderDetailView() {
     order != null
       ? Number(order.deliveryFee ?? Math.max(0, Number(order.total) - orderSubtotal))
       : 0;
+  const orderSurcharge =
+    order != null
+      ? Math.max(0, Number(order.total) - orderSubtotal - orderDeliveryFee)
+      : 0;
+  const isSpecialOrder =
+    order != null &&
+    order.module === "RESTAURANT" &&
+    /(^|\n)\s*Special Orders:/.test(order.note ?? "");
   const deliveryIsFree = orderDeliveryFee <= 0;
 
   return (
@@ -212,17 +220,36 @@ export function OrderDetailView() {
                 </li>
               ))}
             </ul>
-            <div className="order-detail-summary">
-              <div className="order-detail-summary__row">
-                <span>{t("subtotal")}</span>
+            <div
+              className="order-detail-summary"
+              data-testid={isSpecialOrder ? "order-emergency-breakdown" : undefined}
+            >
+              <div className="order-detail-summary__row" data-testid="order-breakdown-items">
+                <span>{isSpecialOrder ? t("quoteBreakdownItems") : t("subtotal")}</span>
                 <strong>{formatMoney(orderSubtotal)}</strong>
               </div>
-              <div className="order-detail-summary__row">
-                <span>{t("deliveryFee")}</span>
-                <strong>{deliveryIsFree ? t("deliveryFree") : formatMoney(orderDeliveryFee)}</strong>
+              {isSpecialOrder ? (
+                <div
+                  className="order-detail-summary__row"
+                  data-testid="order-breakdown-surcharge"
+                >
+                  <span>{t("quoteBreakdownSurcharge")}</span>
+                  <strong>{formatMoney(orderSurcharge)}</strong>
+                </div>
+              ) : null}
+              <div className="order-detail-summary__row" data-testid="order-breakdown-delivery">
+                <span>{isSpecialOrder ? t("quoteBreakdownDelivery") : t("deliveryFee")}</span>
+                <strong>
+                  {deliveryIsFree && !isSpecialOrder
+                    ? t("deliveryFree")
+                    : formatMoney(orderDeliveryFee)}
+                </strong>
               </div>
-              <div className="order-detail-summary__row order-detail-summary__row--total">
-                <span>{t("orderTotal")}</span>
+              <div
+                className="order-detail-summary__row order-detail-summary__row--total"
+                data-testid="order-breakdown-total"
+              >
+                <span>{isSpecialOrder ? t("quoteBreakdownTotal") : t("orderTotal")}</span>
                 <strong>{formatMoney(order.total)}</strong>
               </div>
             </div>

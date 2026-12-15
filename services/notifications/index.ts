@@ -280,11 +280,23 @@ export async function notifyCustomerSocialOrderQuote(params: {
   quotedPrice: number | string;
   payUrl: string;
   locale?: string | null;
+  itemsCost?: number | string | null;
+  surcharge?: number | string | null;
+  deliveryFee?: number | string | null;
 }) {
   const amount = formatTZS(Number(params.quotedPrice));
   const locale = params.locale === "en" ? "en" : "sw";
-  const text =
-    locale === "en"
+  const hasBreakdown = params.itemsCost != null;
+  const breakdown = hasBreakdown
+    ? locale === "en"
+      ? `Items: ${formatTZS(Number(params.itemsCost))}\nSurcharge: ${formatTZS(Number(params.surcharge ?? 0))}\nDelivery: ${formatTZS(Number(params.deliveryFee ?? 0))}\nTotal: *${amount}*\n\n`
+      : `Bidhaa: ${formatTZS(Number(params.itemsCost))}\nZiada: ${formatTZS(Number(params.surcharge ?? 0))}\nUsafiri: ${formatTZS(Number(params.deliveryFee ?? 0))}\nJumla: *${amount}*\n\n`
+    : "";
+  const text = hasBreakdown
+    ? locale === "en"
+      ? `🍲 *Special Orders*\nYour order for *${params.dishName}* has been priced:\n${breakdown}Tap here to pay so we can start cooking:\n${params.payUrl}\n\nCash on delivery is not available for Special Orders.`
+      : `🍲 *Special Orders*\nOda yako ya *${params.dishName}* imepokelewa na bei ni:\n${breakdown}Bonyeza hapa kulipia ili kuanza kupikiwa:\n${params.payUrl}\n\nHuduma hii hairuhusu Cash on Delivery — lipa kabla ya kupika.`
+    : locale === "en"
       ? `🍲 *Special Orders*\nYour order for *${params.dishName}* has been received and will cost *${amount}*.\nTap here to pay so we can start cooking:\n${params.payUrl}\n\nCash on delivery is not available for Special Orders.`
       : `🍲 *Special Orders*\nOda yako ya *${params.dishName}* imepokelewa na itagharimu *${amount}*. Bonyeza hapa kulipia ili kuanza kupikiwa:\n${params.payUrl}\n\nHuduma hii hairuhusu Cash on Delivery — lipa kabla ya kupika.`;
   return notifyCustomer(params.phone, text);
@@ -349,8 +361,25 @@ export async function notifyCustomerCateringQuote(params: {
   const locale = params.locale === "en" ? "en" : "sw";
   const text =
     locale === "en"
-      ? `🍽️ *Monana Catering*\nYour catering request (*${params.label}*) has been priced at *${amount}*.\nPay here to confirm your order:\n${params.payUrl}\n\nCatering orders are confirmed only after payment (no cash on delivery).`
-      : `🍽️ *Monana Catering*\nOmbi lako la catering (*${params.label}*) limepokelewa na litagharimu *${amount}*.\nBonyeza hapa kulipia ili oda ithibitishwe:\n${params.payUrl}\n\nCatering inathibitishwa baada tu ya malipo (hakuna Cash on Delivery).`;
+      ? `🍽️ *Monana Catering*\nYour catering request (*${params.label}*) has been priced at *${amount}*.\nPay here to confirm your order:\n${params.payUrl}\n\nCatering orders are confirmed only after payment (no cash on delivery).\n\nQuestions? Reply to this message or use the support page.`
+      : `🍽️ *Monana Catering*\nOmbi lako la catering (*${params.label}*) limepokelewa na litagharimu *${amount}*.\nBonyeza hapa kulipia ili oda ithibitishwe:\n${params.payUrl}\n\nCatering inathibitishwa baada tu ya malipo (hakuna Cash on Delivery).\n\nUna maswali? Jibu ujumbe huu au tumia ukurasa wa support.`;
+  return notifyCustomer(params.phone, text);
+}
+
+/** Customer: admin rejected a catering request — include the reason they gave. */
+export async function notifyCustomerCateringRejected(params: {
+  phone: string;
+  label?: string | null;
+  reason: string;
+  locale?: string | null;
+}) {
+  const reason = params.reason.trim();
+  const label = params.label?.trim() ? ` (${params.label.trim()})` : "";
+  const locale = params.locale === "en" ? "en" : "sw";
+  const text =
+    locale === "en"
+      ? `❌ Your catering request${label} has been rejected.\nReason: ${reason}`
+      : `❌ Ombi lako la catering${label} limekataliwa.\nSababu: ${reason}`;
   return notifyCustomer(params.phone, text);
 }
 

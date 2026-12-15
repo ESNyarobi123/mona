@@ -108,8 +108,11 @@ export async function apiPatch<T>(path: string, body: unknown) {
   return apiFetch<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 }
 
-export async function apiDelete<T>(path: string) {
-  return apiFetch<T>(path, { method: "DELETE" });
+export async function apiDelete<T>(path: string, body?: unknown) {
+  return apiFetch<T>(path, {
+    method: "DELETE",
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
 }
 
 /** Multipart upload — do not set Content-Type (browser sets boundary). */
