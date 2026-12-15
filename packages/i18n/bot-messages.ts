@@ -132,7 +132,8 @@ const EN: Record<BotMessageKey, string> = {
   emptyCart: "Your cart is empty. Add an item first.",
   askAddress: "📍 Where should we deliver?\nSend your address (area / street).",
   paid: "🎉 Thank you! We got your payment.\nWe'll confirm shortly and update you. ✅",
-  support: "📞 *Help*\nType *menu* to go back, or contact our team on the Monana app.",
+  support:
+    "📞 *Help*\n💳 How to pay: place your order, then approve the mobile-money request we send to your phone (enter your PIN). If the request doesn't arrive, I'll give you manual payment instructions (account name: LOCKWOOD).\nType *menu* to go back.",
   fallback: "Type *Hi* to start. 👋",
   payHint: "After paying, send your M-Pesa reference: *paid CODE* ✅",
   upfrontPaymentHint: "💳 Pay now to activate your membership.",
@@ -163,7 +164,7 @@ const EN: Record<BotMessageKey, string> = {
   menuLanguage: "Language",
   groceryOnDemandHeader: "Shop now — pick items, then type *done*",
   membershipChoosePlan:
-    "📦 *Choose your plan:*\n\n1️⃣ Weekly — save 3%\n2️⃣ Monthly — save 5% + free delivery\n\nReply *1* or *2*.",
+    "📦 *Choose your plan:*\n\n1️⃣ Weekly — save 3%\n2️⃣ Monthly — save 5%\n\nReply *1* or *2*.",
   membershipChooseDayWeekly:
     "📅 *Delivery day this week?* (Wednesday or Saturday only)\nReply after you see the slot list.",
   membershipChooseDayMonthly:
@@ -171,7 +172,7 @@ const EN: Record<BotMessageKey, string> = {
   membershipChooseDayRecurring:
     "📅 *Which day every week?*\n\n1 Wednesday (Jumatano)\n2 Saturday (Jumamosi)\n\nReply with a number.",
   membershipBasketHint:
-    "🛒 Pick at least *12 different products* for membership (discount + delivery perks).\nReply with item *numbers*, then type *done*. ✅\n\nFewer items? Type *buy* for a one-time order instead.",
+    "🛒 Pick at least *12 different products* for membership (discount).\nReply with item *numbers*, then type *done*. ✅\n\nFewer items? Type *buy* for a one-time order instead.",
   membershipBasketTooSmall:
     "❌ Membership needs at least *12 different products* in your basket (you have {n}).\n\nShop *on-demand* instead — type *buy* or *menu*.",
   membershipNoPlans: "Membership is not available right now.",
@@ -212,7 +213,7 @@ const EN: Record<BotMessageKey, string> = {
   extraDetailsHint:
     "💬 *Extra details* (required)\nGate, house color, door name, floor…\n↩️ _Type *0* to change address_",
   paymentTimingPrompt:
-    "💳 *How do you want to pay?*\n\n1️⃣ Pay now (recommended — Lipa Namba before delivery)\n2️⃣ Pay on delivery (send request to admin first)",
+    "💳 *How do you want to pay?*\n\n1️⃣ Pay now (recommended — mobile money before delivery)\n2️⃣ Pay on delivery (send request to admin first)",
   payLaterPlaced:
     "📨 *Request sent!* {ref}\n\nAdmin will review your pay-on-delivery request. We will notify you when your order is approved.",
   payDeliveryChoose: "💳 *Pay for which order?*\nReply with the order *number*.",
@@ -306,7 +307,8 @@ const SW: Record<BotMessageKey, string> = {
   emptyCart: "Kikapu ni tupu. Chagua bidhaa kwanza.",
   askAddress: "📍 Tunakuletea wapi?\nTuma anwani yako (eneo / mtaa).",
   paid: "🎉 Asante! Tumepokea malipo yako.\nTutathibitisha na kukujulisha hivi punde. ✅",
-  support: "📞 *Msaada*\nAndika *menu* kurudi, au wasiliana nasi kupitia app ya Monana.",
+  support:
+    "📞 *Msaada*\n💳 Jinsi ya kulipa: weka oda, kisha idhinisha ombi la malipo litakalotumwa kwenye simu yako (ingiza PIN yako). Kama ombi halifiki, nitakupa maelekezo ya kulipa kwa njia nyingine (jina la akaunti: LOCKWOOD).\nAndika *menyu* kurudi.",
   fallback: "Andika *Hi* kuanza. 👋",
   payHint: "Ukishalipa, tuma reference ya M-Pesa: *nimelipa NAMBA* ✅",
   upfrontPaymentHint: "💳 Lipa sasa ili uanachama uanze.",
@@ -337,7 +339,7 @@ const SW: Record<BotMessageKey, string> = {
   menuLanguage: "Lugha",
   groceryOnDemandHeader: "Nunua sasa — chagua bidhaa, kisha andika *maliza*",
   membershipChoosePlan:
-    "📦 *Chagua mpango:*\n\n1️⃣ Kila wiki — okoa 3%\n2️⃣ Kila mwezi — okoa 5% + uwasilishaji bure\n\nAndika *1* au *2*.",
+    "📦 *Chagua mpango:*\n\n1️⃣ Kila wiki — okoa 3%\n2️⃣ Kila mwezi — okoa 5%\n\nAndika *1* au *2*.",
   membershipChooseDayWeekly:
     "📅 *Siku ya kupokea mzigo wiki hii?* (Jumatano au Jumamosi pekee)\nSubiri orodha ya siku.",
   membershipChooseDayMonthly:
@@ -345,7 +347,7 @@ const SW: Record<BotMessageKey, string> = {
   membershipChooseDayRecurring:
     "📅 *Siku gani kila wiki?*\n\n1 Jumatano\n2 Jumamosi\n\nAndika namba.",
   membershipBasketHint:
-    "🛒 Chagua angalau *bidhaa 12 tofauti* kwa uanachama (punguzo + usafiri).\nAndika *namba* za bidhaa, kisha *maliza*. ✅\n\nVitu vichache? Andika *nunua* kwa oda ya kawaida.",
+    "🛒 Chagua angalau *bidhaa 12 tofauti* kwa uanachama (punguzo).\nAndika *namba* za bidhaa, kisha *maliza*. ✅\n\nVitu vichache? Andika *nunua* kwa oda ya kawaida.",
   membershipBasketTooSmall:
     "❌ Uanachama unahitaji angalau *bidhaa 12 tofauti* (una {n}).\n\nNunua *kwa oda ya kawaida* — andika *nunua* au *menyu*.",
   membershipNoPlans: "Uanachama haupatikani kwa sasa.",
@@ -386,7 +388,7 @@ const SW: Record<BotMessageKey, string> = {
   extraDetailsHint:
     "💬 *Maelezo ya ziada* (lazima)\nMlango, rangi ya nyumba, jina la mlango, ghorofa…\n↩️ _Andika *0* kubadilisha anwani_",
   paymentTimingPrompt:
-    "💳 *Ungependa kulipiaje?*\n\n1️⃣ Lipa sasa (inapendekezwa — Lipa Namba kabla ya mzigo)\n2️⃣ Lipa ukifika (tuma ombi kwa admin kwanza)",
+    "💳 *Ungependa kulipiaje?*\n\n1️⃣ Lipa sasa (inapendekezwa — mobile money kabla ya mzigo)\n2️⃣ Lipa ukifika (tuma ombi kwa admin kwanza)",
   payLaterPlaced:
     "📨 *Ombi limetumwa!* {ref}\n\nAdmin ataangalia ombi lako la kulipia ukifika. Tutakujulisha oda ikikubaliwa.",
   payDeliveryChoose: "💳 *Lipa oda ipi?*\nAndika *namba* ya oda.",

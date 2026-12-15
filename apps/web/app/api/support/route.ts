@@ -11,7 +11,7 @@ export function GET() {
     ]);
 
     const lipa = settings.lipaNamba?.trim() || process.env.LIPA_NAMBA || "";
-    const lipaName = settings.lipaNambaName?.trim() || process.env.LIPA_NAMBA_NAME || "MONANA";
+    const lipaName = settings.lipaNambaName?.trim() || process.env.LIPA_NAMBA_NAME || "LOCKWOOD";
 
     return ok({
       lipaNamba: lipa && !lipa.includes("XXXX") ? lipa : null,

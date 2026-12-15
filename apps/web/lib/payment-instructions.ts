@@ -7,7 +7,7 @@ import { buildLipaNambaQrPayload } from "./lipa-qr";
 export async function buildLipaPaymentInstructions(amount: number, paymentToken: string, localeParam?: string | null) {
   const { lipaNamba, lipaNambaName } = await getPlatformSettings();
   const lipa = lipaNamba || "XXXXXXX";
-  const lipaName = lipaNambaName || "MONANA";
+  const lipaName = lipaNambaName || "LOCKWOOD";
   const locale = parseLocale(localeParam);
   const amountLabel = formatTZS(amount);
   const steps =

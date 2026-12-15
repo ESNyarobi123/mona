@@ -66,7 +66,7 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
     botWhatsappNumber:
       botDb ?? process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "",
     lipaNamba: lipaDb ?? process.env.LIPA_NAMBA ?? "",
-    lipaNambaName: lipaNameDb ?? process.env.LIPA_NAMBA_NAME ?? "MONANA",
+    lipaNambaName: lipaNameDb ?? process.env.LIPA_NAMBA_NAME ?? "LOCKWOOD",
     snippeApiKey,
     snippeWebhookSecret,
     paymentProvider: snippeApiKey ? "SNIPPE" : "MANUAL",

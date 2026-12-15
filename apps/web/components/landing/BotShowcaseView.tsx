@@ -149,15 +149,16 @@ function PaymentScreen({ data }: Props) {
       </WaIncoming>
 
       <WaIncoming time="10:02 AM">
-        <p className="wa-text wa-text--bold">💳 Lipa Namba</p>
-        <p className="wa-lipa">{data.payment.lipaNamba}</p>
-        <p className="wa-text wa-text--small">{data.payment.lipaNambaName}</p>
+        <p className="wa-text wa-text--bold">{t("waPayPushTitle")}</p>
+        <p className="wa-text">
+          <strong>{data.payment.sampleTotal}</strong>
+        </p>
+        <p className="wa-text wa-text--small">{t("waPayPushBody")}</p>
         <p className="wa-text wa-text--small wa-text--muted">{data.payment.steps}</p>
-        <p className="wa-text wa-text--muted wa-text--small">{t("waAfterPay")}</p>
       </WaIncoming>
 
       <WaOutgoing time="10:05 AM">
-        <span className="wa-text">{t("waPaidSample")}</span>
+        <span className="wa-text">{t("waPushApproved")}</span>
       </WaOutgoing>
 
       <WaIncoming time="10:05 AM">

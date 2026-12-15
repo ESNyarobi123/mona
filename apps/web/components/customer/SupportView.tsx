@@ -82,21 +82,28 @@ export function SupportView() {
             </div>
           </WhatsAppDirectLink>
 
-          {info?.lipaNamba ? (
-            <div className="support-card support-card--lipa">
-              <span className="support-card__icon" aria-hidden>
-                💳
-              </span>
-              <div>
-                <h2>Lipa Namba</h2>
-                <p className="support-lipa__number">{info.lipaNamba}</p>
-                <small>{info.lipaNambaName}</small>
-              </div>
+          <section className="support-card support-card--lipa">
+            <span className="support-card__icon" aria-hidden>
+              💳
+            </span>
+            <div>
+              <h2>{t("supportPayTitle")}</h2>
+              <p>1. {t("supportPayPush")}</p>
+              <p>2. {t("supportPayManual").replace("{name}", info?.lipaNambaName || "LOCKWOOD")}</p>
+              {info?.lipaNamba ? (
+                <p className="support-lipa__number">
+                  <small>
+                    {t("supportPayFallback")}: {info.lipaNamba} · {info.lipaNambaName}
+                  </small>
+                </p>
+              ) : null}
+            </div>
+            {info?.lipaNamba ? (
               <button type="button" className="landing-btn landing-btn--ghost" onClick={copyLipa}>
                 {copied ? t("copied") : t("copy")}
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </section>
 
           <section className="support-card support-card--catering">
             <span className="support-card__icon" aria-hidden>
