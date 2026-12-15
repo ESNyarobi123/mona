@@ -518,6 +518,10 @@ export const ADMIN_MESSAGES = {
 
   settingsAdminLipa: { en: "Admin & Payment gateway", sw: "Mipangilio — Admin & Malipo" },
   adminNumberLabel: { en: "Admin number (order/payment alerts)", sw: "Namba ya Admin (arifa za oda/malipo)" },
+  adminNumberMissing: {
+    en: "⚠️ Admin WhatsApp number is not set — new-order and payment alerts are NOT reaching anyone. Add the number below and save.",
+    sw: "⚠️ Namba ya Admin ya WhatsApp haijawekwa — arifa za oda na malipo HAZIFIKI kwa mtu yeyote. Weka namba hapo chini kisha hifadhi.",
+  },
   lipaNambaLabel: { en: "Lipa Namba", sw: "Lipa Namba" },
   lipaNambaNameLabel: { en: "Lipa Namba display name", sw: "Jina la Lipa Namba" },
   snippeSectionTitle: { en: "Snippe payment gateway", sw: "Mfumo wa malipo wa Snippe" },

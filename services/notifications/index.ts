@@ -1,8 +1,9 @@
 // Notifications via WhatsApp bot bridge (POST BOT_URL/send).
 import { formatTZS, normalizeTanzaniaPhone, moduleLabel } from "@monana/utils";
-import { getAdminWhatsappNumber } from "@monana/settings";
+import { getAdminWhatsappNumber, syncAdminWhatsappNumber } from "@monana/settings";
 
 const BOT_URL = process.env.BOT_URL ?? "http://localhost:4000";
+const BOT_SHARED_SECRET = process.env.BOT_SHARED_SECRET ?? "";
 
 export { NOTIFICATION_TEMPLATES } from "./templates";
 export type { NotificationTemplateId } from "./templates";
@@ -11,25 +12,56 @@ function shortId(id: string): string {
   return id.slice(-6).toUpperCase();
 }
 
-/** Send WhatsApp text. Returns true if bot accepted the message. */
+function botHeaders(): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    ...(BOT_SHARED_SECRET ? { "x-bot-shared-secret": BOT_SHARED_SECRET } : {}),
+  };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const SEND_ATTEMPTS = 3;
+const SEND_TIMEOUT_MS = 10_000;
+
+/**
+ * Send WhatsApp text through the bot bridge — honest + reliable:
+ * retries transient failures (network, 5xx, 429) with backoff and returns
+ * true only when the bot accepted the message.
+ */
 export async function sendMessage(phone: string, text: string): Promise<boolean> {
   const to = normalizeTanzaniaPhone(phone);
-  try {
-    const res = await fetch(`${BOT_URL}/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: to, text }),
-    });
-    const json = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
-    if (!res.ok || !json.success) {
-      console.error("[notifications] send failed:", to, json.error ?? res.status);
-      return false;
+  let lastError = "unknown";
+
+  for (let attempt = 1; attempt <= SEND_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(`${BOT_URL}/send`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({ phone: to, text }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      });
+      const json = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (res.ok && json.success) {
+        return true;
+      }
+      lastError = json.error ?? `HTTP ${res.status}`;
+      // Client errors (bad number, auth) will not improve with retries — stop early.
+      if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        break;
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
     }
-    return true;
-  } catch (err) {
-    console.error("[notifications] sendMessage failed:", err);
-    return false;
+    if (attempt < SEND_ATTEMPTS) {
+      await sleep(attempt * 600);
+    }
   }
+
+  console.error(`[notifications] send failed after ${SEND_ATTEMPTS} attempts:`, to, lastError);
+  return false;
 }
 
 export async function notifyCustomer(phone: string, text: string): Promise<boolean> {
@@ -54,12 +86,23 @@ export async function notifyPasswordResetCode(params: {
 }
 
 export async function notifyAdmin(text: string): Promise<boolean> {
+  // Copy the env fallback into SystemSetting once so /admin/whatsapp can see/edit it.
+  await syncAdminWhatsappNumber().catch((err: unknown) => {
+    console.warn("[notifications] admin number sync failed:", err instanceof Error ? err.message : err);
+  });
   const admin = await getAdminWhatsappNumber();
   if (!admin) {
-    console.warn("[notifications] Admin WhatsApp haijasanidi (settings au .env)");
+    console.error(
+      "[notifications] ⚠️ Admin WhatsApp haijasanidiwa — ARIFA ZOTE ZA ADMIN ZINAPOTEWA. " +
+        "Weka namba kwenye /admin/whatsapp au weka ADMIN_WHATSAPP_NUMBER."
+    );
     return false;
   }
-  return sendMessage(admin, text);
+  const sent = await sendMessage(admin, text);
+  if (!sent) {
+    console.error("[notifications] ⚠️ Arifa kwa admin IMESHINDIKANA kutumwa (bot bridge imeshindikana).");
+  }
+  return sent;
 }
 
 // ——— Admin alerts (kwenda namba ya admin kwenye .env) ———
@@ -334,7 +377,7 @@ export async function notifyRestaurantMembershipSlotOpen(params: {
   try {
     const res = await fetch(`${BOT_URL}/membership-reminder`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: botHeaders(),
       body: JSON.stringify({
         phone: params.phone,
         text,

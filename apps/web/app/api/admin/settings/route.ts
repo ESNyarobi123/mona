@@ -1,10 +1,15 @@
 import { platformSettingsSchema } from "@monana/types";
-import { getPlatformSettings, syncBotWhatsappNumber, updatePlatformSettings } from "@monana/settings";
+import {
+  getAdminWhatsappStatus,
+  getPlatformSettings,
+  syncBotWhatsappNumber,
+  updatePlatformSettings,
+} from "@monana/settings";
 import { fetchBotHealth, fetchBotStatus } from "../../../../lib/bot-client";
 import { handle, ok, parseBody } from "../../../../lib/api";
 import { requireAdmin } from "../../../../lib/auth";
 
-// GET /api/admin/settings — platform settings + bot status
+// GET /api/admin/settings — platform settings + bot status + config warnings
 export function GET(req: Request) {
   return handle(async () => {
     requireAdmin(req);
@@ -14,7 +19,15 @@ export function GET(req: Request) {
     if (botStatus?.connected && botStatus.phone) {
       void syncBotWhatsappNumber(botStatus.phone);
     }
-    return ok({ settings, bot: { online: botOnline, status: botStatus } });
+    const adminWhatsapp = await getAdminWhatsappStatus();
+    return ok({
+      settings,
+      bot: { online: botOnline, status: botStatus },
+      warnings: {
+        adminWhatsappMissing: !adminWhatsapp.configured,
+        adminWhatsappSource: adminWhatsapp.source,
+      },
+    });
   });
 }
 
