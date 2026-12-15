@@ -144,18 +144,13 @@ export async function enrollCustomerMembership(data: {
     ),
     message:
       `${locale === "sw" ? "Uanachama" : "Membership"} ${planMeta.label[locale]} — ${deliveryDayLabel(frequency, preferredDayOfWeek, data.plan === "MONTHLY" && preferredDayOfWeek == null ? preferredDayOfMonth : null, locale) ?? ""}. ` +
-      (pricing.discountAmount > 0 || pricing.freeDelivery
+      (pricing.discountAmount > 0
         ? (locale === "sw" ? "Malipo ya mbele" : "Upfront") +
           `: TZS ${pricing.total.toLocaleString()}` +
           (pricing.discountPercent
             ? locale === "sw"
               ? ` (punguzo ${pricing.discountPercent}%)`
               : ` (${pricing.discountPercent}% off)`
-            : "") +
-          (pricing.freeDelivery
-            ? locale === "sw"
-              ? " + uwasilishaji BURE"
-              : " + FREE delivery"
             : "")
         : locale === "sw"
           ? "Lipa kabla ya huduma kuanza"

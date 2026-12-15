@@ -1034,9 +1034,6 @@ async function handleSubAddress(phone: string, address: string, reply: Reply) {
   if (result.pricing?.discountAmount) {
     perks.push(`💸 ${result.pricing.discountPercent}% ${locale === "sw" ? "punguzo" : "off"}`);
   }
-  if (result.pricing?.freeDelivery) {
-    perks.push(`🚚 ${locale === "sw" ? "Uwasilishaji BURE" : "FREE delivery"}`);
-  }
 
   if (result.checkoutIntentId) {
     const heading = botMessage(locale, "membershipReady", {

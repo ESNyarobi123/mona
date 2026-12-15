@@ -616,7 +616,6 @@ export function GroceryShopView({ initialTab = "products" }: { initialTab?: Tab 
                     {t("discount")} {pkg.discountPercent}%
                   </li>
                 ) : null}
-                {pkg.freeDelivery ? <li>{t("freeDelivery")}</li> : null}
                 {pkg.deliveriesPerMonth > 1 ? (
                   <li>
                     {pkg.deliveriesPerMonth} {t("deliveriesPerMonth")}

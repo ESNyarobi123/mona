@@ -26,7 +26,7 @@ export function frequencyForPackageKind(kind: PackageKind): SubscriptionFrequenc
   return kind === "MONTHLY_PANTRY" ? "MONTHLY" : "WEEKLY";
 }
 
-/** Bei ya mzunguko baada ya punguzo + ofa za uwasilishaji. */
+/** Bei ya mzunguko baada ya punguzo. */
 export function computeSubscriptionPrice(pkg: {
   price: { toString(): string } | number;
   discountPercent?: { toString(): string } | number | null;
@@ -220,7 +220,6 @@ function buildOrderNote(sub: { note: string | null }, pricing: ReturnType<typeof
   const parts: string[] = [];
   if (sub.note) parts.push(sub.note);
   if (pricing.discountAmount > 0) parts.push(`Punguzo ${pricing.discountPercent}%: -TZS ${pricing.discountAmount.toLocaleString()}`);
-  if (pricing.freeDelivery) parts.push("Uwasilishaji BURE");
   return parts.length ? parts.join(" | ") : undefined;
 }
 
@@ -664,10 +663,9 @@ export async function enrollSubscription(data: {
     firstPayment: null,
     pricing,
     message:
-      pricing.discountAmount > 0 || pricing.freeDelivery
+      pricing.discountAmount > 0
         ? `Malipo ya mbele: ${pricing.total.toLocaleString()} TZS` +
-          (pricing.discountAmount > 0 ? ` (punguzo ${pricing.discountPercent}%)` : "") +
-          (pricing.freeDelivery ? " + uwasilishaji BURE" : "")
+          (pricing.discountAmount > 0 ? ` (punguzo ${pricing.discountPercent}%)` : "")
         : "Lipa kabla ya huduma kuanza",
   };
 }

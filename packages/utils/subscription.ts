@@ -73,14 +73,14 @@ export const MEMBERSHIP_PLANS = {
     title: { en: "Monthly Membership", sw: "Uanachama wa Kila Mwezi" },
     label: { en: "Monthly", sw: "Kila Mwezi" },
     discountPercent: 5,
-    freeDelivery: true,
+    freeDelivery: false,
     requiresDayOfMonth: true,
   },
 };
 
 export const MAX_MEMBERSHIP_DISCOUNT_PERCENT = 5;
 
-/** Minimum different products in a grocery membership basket (discount / free delivery). */
+/** Minimum different products in a grocery membership basket (for the discount). */
 export const MIN_GROCERY_MEMBERSHIP_DISTINCT_PRODUCTS = 12;
 
 export function countDistinctBasketProducts(

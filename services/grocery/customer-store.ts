@@ -180,13 +180,9 @@ export async function getMembershipSetup(locale: AppLocale = "en") {
       freeDelivery: p.freeDelivery,
       badge:
         p.discountPercent > 0
-          ? p.freeDelivery
-            ? locale === "sw"
-              ? `Okoa ${p.discountPercent}% + uwasilishaji bure`
-              : `Save ${p.discountPercent}% + free delivery`
-            : locale === "sw"
-              ? `Okoa ${p.discountPercent}%`
-              : `Save ${p.discountPercent}%`
+          ? locale === "sw"
+            ? `Okoa ${p.discountPercent}%`
+            : `Save ${p.discountPercent}%`
           : null,
     })),
     deliveryDays: {
@@ -278,15 +274,14 @@ export async function previewMembershipBasket(
     })),
     pricing,
     message:
-      pricing.discountAmount > 0 || pricing.freeDelivery
+      pricing.discountAmount > 0
         ? (locale === "sw" ? "Malipo ya mbele" : "Upfront payment") +
           `: TZS ${pricing.total.toLocaleString()}` +
           (pricing.discountPercent
             ? locale === "sw"
               ? ` (punguzo ${pricing.discountPercent}%)`
               : ` (${pricing.discountPercent}% off)`
-            : "") +
-          (pricing.freeDelivery ? (locale === "sw" ? " · Uwasilishaji BURE" : " · FREE delivery") : "")
+            : "")
         : locale === "sw"
           ? "Malipo ya mbele yanahitajika kabla ya huduma kuanza"
           : "Upfront payment is required before service starts",
