@@ -7,8 +7,11 @@ import { apiGet, apiPost, getStoredUser } from "../../lib/admin-api";
 import { clearCart, getCart, type CartState } from "../../lib/cart";
 import { formatMoney, UNIT_LABELS } from "../../lib/format";
 import { slotLabel, tr } from "../../lib/customer-i18n";
+import { appOrigin } from "../../lib/share";
 import { useAppLocale } from "../providers/AppLocaleProvider";
 import { GroceryDeliverySlotPicker } from "./GroceryDeliverySlotPicker";
+import { CheckoutGiftFields } from "./CheckoutGiftFields";
+import { WhatsAppShareLink } from "./WhatsAppShareLink";
 
 type Module = "RESTAURANT" | "GROCERY";
 
@@ -49,6 +52,8 @@ export function OrderCheckoutForm({ module, title }: Props) {
   const [cart, setCart] = useState<CartState>({ lines: [] });
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
+  const [giftToName, setGiftToName] = useState("");
+  const [giftToPhone, setGiftToPhone] = useState("");
   const [paymentTiming, setPaymentTiming] = useState<"PAY_NOW" | "PAY_ON_DELIVERY">("PAY_NOW");
   const [deliverySlots, setDeliverySlots] = useState<
     { date: string; label: string; deliveryAt: string; weekLabel: string }[]
@@ -190,6 +195,9 @@ export function OrderCheckoutForm({ module, title }: Props) {
       if (module === "GROCERY") {
         body.scheduledFor = selectedSlot;
       }
+
+      if (giftToName.trim()) body.giftToName = giftToName.trim();
+      if (giftToPhone.trim()) body.giftToPhone = giftToPhone.trim();
 
       body.paymentTiming = paymentTiming;
 
@@ -333,6 +341,17 @@ export function OrderCheckoutForm({ module, title }: Props) {
               <span>{t("orderTotal")}</span>
               <strong>{formatMoney(grandTotal)}</strong>
             </div>
+            <div className="checkout-card__share">
+              <WhatsAppShareLink
+                message={`${t("shareCheckoutMessage")}\n${appOrigin()}${
+                  module === "GROCERY" ? "/grocery/products" : "/restaurant/menu"
+                }`}
+                className="checkout-share-btn"
+                testId="checkout-share-button"
+              >
+                🔗 {t("shareButton")}
+              </WhatsAppShareLink>
+            </div>
           </section>
 
           <section className="checkout-card">
@@ -432,6 +451,14 @@ export function OrderCheckoutForm({ module, title }: Props) {
               <p className="checkout-page__footer-hint">{t("payOnDeliveryNote")}</p>
             ) : null}
           </section>
+
+          <CheckoutGiftFields
+            step={4}
+            name={giftToName}
+            phone={giftToPhone}
+            onNameChange={setGiftToName}
+            onPhoneChange={setGiftToPhone}
+          />
 
           <section className="checkout-trust">
             <span aria-hidden>🔒</span>

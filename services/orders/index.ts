@@ -1,12 +1,18 @@
 import { prisma, type BusinessModule, type OrderStatus, type MealSlot, type GroceryOrderType } from "@monana/db";
 import { createOrderSchema } from "@monana/types";
 import { computeDeliveryQuote } from "@monana/settings";
-import { paginatedResult, type PaginationParams, validateGroceryScheduledFor, orderFulfillmentBlockedReason } from "@monana/utils";
+import { paginatedResult, type PaginationParams, orderFulfillmentBlockedReason } from "@monana/utils";
 import { assertMealSlotOpen } from "../restaurant/meal-slots";
 import { enqueueKitchen } from "../restaurant/kitchen-queue";
-import type { CreateOrderArgs } from "./checkout-intent";
+import {
+  resolveOrderLines,
+  resolveOrderScheduledFor,
+  type CreateOrderArgs,
+  type ResolvedOrderPackage,
+} from "./checkout-intent";
 
 export type { CreateOrderArgs } from "./checkout-intent";
+export { resolveOrderLines, resolveOrderScheduledFor } from "./checkout-intent";
 
 const STATUS_FLOW_GROCERY: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -64,10 +70,11 @@ async function resolveLineItem(it: { productId?: string; menuItemId?: string; qu
 export async function quoteOrderDelivery(args: {
   module: BusinessModule;
   address?: string;
-  items: { productId?: string; menuItemId?: string; quantity: number }[];
+  items?: { productId?: string; menuItemId?: string; quantity: number }[];
+  packageId?: string;
   forceFreeDelivery?: boolean;
 }) {
-  const lineItems = await Promise.all(args.items.map(resolveLineItem));
+  const { lineItems } = await resolveOrderLines(args);
   const subtotal = lineItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
   return computeDeliveryQuote({
     module: args.module,
@@ -84,7 +91,8 @@ export async function createOrder(args: CreateOrderArgs) {
     await assertMealSlotOpen(input.mealSlot);
   }
 
-  const lineItems = await Promise.all(input.items.map(resolveLineItem));
+  const { lineItems, package: pkg }: { lineItems: Awaited<ReturnType<typeof resolveOrderLines>>["lineItems"]; package: ResolvedOrderPackage | null } =
+    await resolveOrderLines(input);
   const subtotal = lineItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
   const quote = await computeDeliveryQuote({
     module: input.module,
@@ -92,13 +100,14 @@ export async function createOrder(args: CreateOrderArgs) {
     subtotal,
   });
 
-  let scheduledFor: Date | undefined;
-  if (input.scheduledFor) {
-    scheduledFor =
-      input.module === "GROCERY"
-        ? validateGroceryScheduledFor(input.scheduledFor)
-        : new Date(input.scheduledFor);
-  }
+  const scheduledFor = resolveOrderScheduledFor({
+    module: input.module,
+    scheduledFor: input.scheduledFor,
+    package: pkg,
+  });
+
+  const giftToName = input.giftToName?.trim() || null;
+  const giftToPhone = input.giftToPhone?.trim() || null;
 
   const order = await prisma.order.create({
     data: {
@@ -112,6 +121,8 @@ export async function createOrder(args: CreateOrderArgs) {
       deliveryZoneId: quote.zoneId,
       address: input.address,
       note: input.note,
+      giftToName,
+      giftToPhone,
       mealSlot: input.mealSlot,
       subscriptionId: input.subscriptionId,
       scheduledFor,

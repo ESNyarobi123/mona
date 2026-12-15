@@ -223,15 +223,42 @@ export const createOrderSchema = z
     userId: z.string().min(1),
     module: businessModuleSchema,
     channel: channelSchema.default("WEB"),
-    items: z.array(cartItemSchema).min(1, "Oda lazima iwe na bidhaa angalau moja"),
+    /** Ignored when packageId is supplied (items come from the package snapshot). */
+    items: z.array(cartItemSchema).optional(),
+    /** One-off purchase of a GroceryPackage (no subscription created). */
+    packageId: z.string().min(1).optional(),
     address: z.string().optional(),
     note: z.string().optional(),
+    /** Optional gift recipient — shown to admin as "Zawadi kwa". */
+    giftToName: z.string().trim().max(120).optional(),
+    giftToPhone: z.string().trim().max(30).optional(),
     mealSlot: mealSlotSchema.optional(),
     subscriptionId: z.string().optional(),
     scheduledFor: z.string().datetime().optional(),
     paymentTiming: paymentTimingSchema.default("PAY_NOW"),
   })
   .superRefine((data, ctx) => {
+    if (data.module === "GROCERY" && data.packageId && data.subscriptionId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Oda ya kifurushi haiwezi kuunganishwa na usajili",
+        path: ["packageId"],
+      });
+    }
+    if (data.packageId && data.module !== "GROCERY") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Kifurushi kinapatikana kwa grocery pekee",
+        path: ["packageId"],
+      });
+    }
+    if (!data.packageId && (!data.items || data.items.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Oda lazima iwe na bidhaa angalau moja",
+        path: ["items"],
+      });
+    }
     if (data.module === "GROCERY" && !data.subscriptionId && !data.scheduledFor) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -430,6 +457,8 @@ export const packageKindSchema = z.enum(["WEEKLY_BASKET", "MONTHLY_PANTRY"]);
 export const groceryPackageSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
+  /** Optional promo badge shown on customer package cards. */
+  promoLabel: z.string().trim().max(80).nullable().optional(),
   kind: packageKindSchema.default("WEEKLY_BASKET"),
   price: z.number().positive(),
   items: z.array(z.object({ productId: z.string(), quantity: z.number().positive() })).min(1),
@@ -732,12 +761,24 @@ export const deliveryPricingConfigSchema = z.object({
 
 export const updateDeliveryPricingConfigSchema = deliveryPricingConfigSchema.partial();
 
-export const deliveryQuoteSchema = z.object({
-  module: businessModuleSchema,
-  address: z.string().optional(),
-  items: z.array(cartItemSchema).min(1),
-  forceFreeDelivery: z.boolean().optional(),
-});
+export const deliveryQuoteSchema = z
+  .object({
+    module: businessModuleSchema,
+    address: z.string().optional(),
+    items: z.array(cartItemSchema).optional(),
+    /** Quote a one-off package purchase (discounted package items). */
+    packageId: z.string().min(1).optional(),
+    forceFreeDelivery: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.packageId && (!data.items || data.items.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Onyesha bidhaa au packageId",
+        path: ["items"],
+      });
+    }
+  });
 
 export const updateDeliveryZoneSchema = deliveryZoneSchema.partial();
 

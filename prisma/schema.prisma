@@ -194,6 +194,9 @@ model Order {
   total     Decimal        @db.Decimal(12, 2)
   address   String?
   note      String?
+  /// Gift recipient (optional — customer sends order as a gift)
+  giftToName  String?
+  giftToPhone String?
   /// Restaurant: which meal window (asubuhi/mchana/usiku)
   mealSlot  MealSlot?
   /// Grocery tier (null for restaurant orders)
@@ -353,6 +356,8 @@ model GroceryPackage {
   id                 String         @id @default(cuid())
   name               String
   description        String?
+  /// Optional promo label shown as a badge on customer cards (e.g. "Punguzo la wiki")
+  promoLabel         String?
   kind               PackageKind    @default(WEEKLY_BASKET)
   price              Decimal        @db.Decimal(12, 2)
   /// JSON: [{ productId, quantity }]

@@ -111,6 +111,8 @@ export type BotMessageKey =
   | "grocerySubscribePackage"
   | "grocerySubscribeCustom"
   | "groceryChoosePackage"
+  | "groceryBuyOnceHint"
+  | "groceryBuyOnceLink"
   | "groceryNoPackages"
   | "groceryHasSubActive"
   | "groceryPackageEnrolled"
@@ -275,6 +277,10 @@ const EN: Record<BotMessageKey, string> = {
   grocerySubscribePackage: "Ready package",
   grocerySubscribeCustom: "Build my basket",
   groceryChoosePackage: "📦 *Pick a package:*\nReply with the package *number*.",
+  groceryBuyOnceHint:
+    "💡 Want it once without subscribing? Reply *b1*, *b2*… to open the one-off checkout on the web.",
+  groceryBuyOnceLink:
+    "🛒 *Buy *{name}* once*\nNo subscription needed — pick your delivery day and pay on the web:\n{url}",
   groceryNoPackages: "No packages available right now. Try *Build my basket* instead.",
   groceryHasSubActive: "You already have an active subscription. See options below.",
   groceryPackageEnrolled: "✅ *Subscribed!*\nPackage: *{name}*\n📅 {schedule}",
@@ -450,6 +456,10 @@ const SW: Record<BotMessageKey, string> = {
   grocerySubscribePackage: "Kifurushi tayari",
   grocerySubscribeCustom: "Jenga kikapu changu",
   groceryChoosePackage: "📦 *Chagua kifurushi:*\nAndika *namba* ya kifurushi.",
+  groceryBuyOnceHint:
+    "💡 Unakitaka mara moja bila usajili? Jibu *b1*, *b2*… kufungua checkout ya mara moja kwenye web.",
+  groceryBuyOnceLink:
+    "🛒 *Nunua *{name}* mara moja*\nHakuna usajili — chagua siku ya kupelekwa na lipia kwenye web:\n{url}",
   groceryNoPackages: "Hakuna vifurushi kwa sasa. Jaribu *Jenga kikapu changu*.",
   groceryHasSubActive: "Tayari una usajili unaotumika. Chaguo hapa chini.",
   groceryPackageEnrolled: "✅ *Umejiunga!*\nKifurushi: *{name}*\n📅 {schedule}",

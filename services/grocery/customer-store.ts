@@ -32,6 +32,7 @@ export async function getStorePackages(locale: AppLocale = "en") {
     id: p.id,
     name: p.name,
     description: p.description,
+    promoLabel: p.promoLabel,
     kind: p.kind,
     price: Number(p.price),
     frequency: frequencyForPackageKind(p.kind),

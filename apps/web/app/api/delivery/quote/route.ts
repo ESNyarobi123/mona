@@ -11,6 +11,7 @@ export async function POST(req: Request) {
         module: input.module,
         address: input.address,
         items: input.items,
+        packageId: input.packageId,
         forceFreeDelivery: input.forceFreeDelivery,
       })
     );

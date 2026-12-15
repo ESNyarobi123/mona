@@ -31,6 +31,8 @@ type Order = {
   total: string | number;
   address: string | null;
   note: string | null;
+  giftToName?: string | null;
+  giftToPhone?: string | null;
   mealSlot: string | null;
   createdAt: string;
   paymentTiming?: "PAY_NOW" | "PAY_ON_DELIVERY";
@@ -146,6 +148,11 @@ function OrderGrid({
                 <small>{o.user.phone}</small>
                 {o.address ? <small className="admin-order-card__address">{o.address}</small> : null}
                 {o.note ? <small className="admin-order-card__note">{o.note}</small> : null}
+                {o.giftToName || o.giftToPhone ? (
+                  <small className="admin-order-card__note">
+                    🎁 {t("giftFor")} {[o.giftToName, o.giftToPhone].filter(Boolean).join(" · ")}
+                  </small>
+                ) : null}
               </div>
             </div>
 
@@ -597,6 +604,14 @@ export default function AdminOrdersPage() {
                 <p className="admin-order-detail__text">{selected.address ?? t("noAddress")}</p>
                 <h3 className="admin-form-section__title">{t("deliveryExtraDetails")}</h3>
                 <p className="admin-order-detail__text">{selected.note ?? t("noExtraDetails")}</p>
+                {selected.giftToName || selected.giftToPhone ? (
+                  <>
+                    <h3 className="admin-form-section__title">{t("giftFor")}</h3>
+                    <p className="admin-order-detail__text" data-testid="order-gift-details">
+                      {[selected.giftToName, selected.giftToPhone].filter(Boolean).join(" · ")}
+                    </p>
+                  </>
+                ) : null}
               </section>
 
               <section className="admin-order-detail__section">

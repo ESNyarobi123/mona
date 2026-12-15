@@ -7455,3 +7455,101 @@
     animation: none;
   }
 }
+
+/* ── Package deals, promo labels and one-off checkout ── */
+.store-card__deal-badge {
+  color: #fff;
+  background: linear-gradient(135deg, #dc2626, var(--mn-orange-dark, #d9481a));
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+}
+
+.store-card__promo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #92400e;
+  background: rgba(254, 243, 199, 0.95);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+}
+
+.store-card__deal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+}
+
+.store-card__price-original {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--mn-text-muted);
+  text-decoration: line-through;
+}
+
+.store-card__price--sale {
+  color: #b91c1c;
+  font-size: 1.08rem;
+}
+
+.store-card__save-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.12);
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+}
+
+.store-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+
+.store-card__actions .store-card__btn {
+  margin-top: 0;
+}
+
+.checkout-card__share {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.6rem 1.1rem 0.9rem;
+  border-top: 1px solid var(--mn-border);
+  background: var(--mn-bg);
+}
+
+.checkout-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mn-navy);
+  border: 1px solid var(--mn-border);
+  background: var(--mn-bg-white);
+  padding: 0.42rem 0.75rem;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.checkout-share-btn:hover {
+  border-color: var(--mn-orange);
+  color: var(--mn-orange-dark);
+}
+
+.checkout-package-promo {
+  padding: 0.55rem 1.1rem 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #92400e;
+}

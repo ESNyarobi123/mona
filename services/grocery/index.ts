@@ -51,6 +51,8 @@ export {
 
 export { enrollCustomerMembership } from "./membership-enroll";
 
+export { getPackageOneOffCheckout } from "./package-checkout";
+
 export type {
   ProcurementLine,
   ProcurementReport,
@@ -280,6 +282,7 @@ export async function updatePackage(
   data: Partial<{
     name: string;
     description: string | null;
+    promoLabel: string | null;
     kind: "WEEKLY_BASKET" | "MONTHLY_PANTRY";
     price: number;
     active: boolean;
@@ -303,6 +306,7 @@ export async function updatePackage(
 export async function createPackage(data: {
   name: string;
   description?: string;
+  promoLabel?: string | null;
   kind?: "WEEKLY_BASKET" | "MONTHLY_PANTRY";
   price: number;
   items: { productId: string; quantity: number }[];
@@ -316,6 +320,7 @@ export async function createPackage(data: {
     data: {
       name: data.name,
       description: data.description,
+      promoLabel: data.promoLabel ?? null,
       kind: data.kind ?? "WEEKLY_BASKET",
       price: data.price,
       items: data.items,

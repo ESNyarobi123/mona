@@ -9,7 +9,7 @@ import {
   type SubscriptionStatus,
 } from "@monana/db";
 import { createPaymentRequest } from "@monana/payment";
-import { MEMBERSHIP_PLANS } from "@monana/utils";
+import { MEMBERSHIP_PLANS, computePackagePricing, parsePackageItems } from "@monana/utils";
 import {
   assertGroceryDeliveryDay,
   dayOfWeekInTz,
@@ -20,16 +20,7 @@ import { assertCanEnrollNewSubscription } from "./subscription-guard";
 import { createCheckoutIntent } from "@monana/orders";
 
 export type PackageItem = { productId: string; quantity: number };
-
-export function parsePackageItems(raw: unknown): PackageItem[] {
-  if (!Array.isArray(raw)) throw new Error("Mfuko hauna bidhaa sahihi");
-  return raw.map((row) => {
-    if (!row || typeof row !== "object") throw new Error("Mfuko hauna bidhaa sahihi");
-    const { productId, quantity } = row as PackageItem;
-    if (!productId || !quantity || quantity <= 0) throw new Error("Mfuko hauna bidhaa sahihi");
-    return { productId, quantity };
-  });
-}
+export { parsePackageItems };
 
 export function frequencyForPackageKind(kind: PackageKind): SubscriptionFrequency {
   return kind === "MONTHLY_PANTRY" ? "MONTHLY" : "WEEKLY";
@@ -41,14 +32,8 @@ export function computeSubscriptionPrice(pkg: {
   discountPercent?: { toString(): string } | number | null;
   freeDelivery?: boolean;
 }) {
-  const subtotal = Number(pkg.price);
-  const pct = Number(pkg.discountPercent ?? 0);
-  const discount = Math.round(subtotal * (pct / 100));
   return {
-    subtotal,
-    discountPercent: pct,
-    discountAmount: discount,
-    total: subtotal - discount,
+    ...computePackagePricing(pkg.price, pkg.discountPercent),
     freeDelivery: pkg.freeDelivery ?? false,
   };
 }
@@ -384,13 +369,8 @@ export async function pricingForPackageBasket(
   basket: PackageItem[]
 ) {
   const { subtotal } = await resolveLineItemsWithTotal(basket);
-  const pct = Number(pkg.discountPercent ?? 0);
-  const discountAmount = Math.round(subtotal * (pct / 100));
   return {
-    subtotal,
-    discountPercent: pct,
-    discountAmount,
-    total: subtotal - discountAmount,
+    ...computePackagePricing(subtotal, pkg.discountPercent),
     freeDelivery: pkg.freeDelivery ?? false,
   };
 }

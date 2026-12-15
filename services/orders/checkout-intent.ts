@@ -2,8 +2,10 @@ import { prisma, type Prisma, type BusinessModule, type MealSlot } from "@monana
 import { createOrderSchema } from "@monana/types";
 import { computeDeliveryQuote } from "@monana/settings";
 import {
+  computePackageLinePricing,
   genOrderRef,
   normalizePaymentProofReference,
+  parsePackageItems,
   paymentReferenceDuplicateMessage,
   paymentReferenceInvalidMessage,
   validateGroceryScheduledFor,
@@ -15,9 +17,13 @@ export type CreateOrderArgs = {
   userId: string;
   module: BusinessModule;
   channel?: "WEB" | "WHATSAPP";
-  items: { productId?: string; menuItemId?: string; quantity: number }[];
+  items?: { productId?: string; menuItemId?: string; quantity: number }[];
+  /** One-off GroceryPackage purchase (no subscription created). */
+  packageId?: string;
   address?: string;
   note?: string;
+  giftToName?: string;
+  giftToPhone?: string;
   mealSlot?: MealSlot;
   subscriptionId?: string;
   scheduledFor?: string;
@@ -41,6 +47,11 @@ export type CheckoutIntentPayload = {
   channel: "WEB" | "WHATSAPP";
   address?: string;
   note?: string;
+  giftToName?: string;
+  giftToPhone?: string;
+  packageId?: string;
+  /** Package cutoff used to validate scheduledFor at fulfilment time. */
+  packageOrderCutoffHours?: number;
   mealSlot?: MealSlot;
   subscriptionId?: string;
   scheduledFor?: string;
@@ -79,6 +90,66 @@ async function resolveLineItem(it: { productId?: string; menuItemId?: string; qu
   throw new Error("Kila item lazima iwe na productId au menuItemId");
 }
 
+export type ResolvedOrderPackage = {
+  id: string;
+  orderCutoffHours: number;
+  freeDelivery: boolean;
+};
+
+/**
+ * Resolve order line items. A GroceryPackage one-off order snapshots the
+ * package's items at their current package-discounted unit prices.
+ */
+export async function resolveOrderLines(input: {
+  module: BusinessModule;
+  items?: { productId?: string; menuItemId?: string; quantity: number }[];
+  packageId?: string;
+}): Promise<{ lineItems: CheckoutIntentLineItem[]; package: ResolvedOrderPackage | null }> {
+  if (input.module === "GROCERY" && input.packageId) {
+    const pkg = await prisma.groceryPackage.findUnique({ where: { id: input.packageId } });
+    if (!pkg || !pkg.active) throw new Error("Kifurushi hakipatikani au hakiko hai");
+    const packageItems = parsePackageItems(pkg.items);
+    if (!packageItems.length) throw new Error("Kifurushi hakina bidhaa");
+
+    const lineItems = await Promise.all(
+      packageItems.map(async (it) => {
+        const base = await resolveLineItem(it);
+        const pricing = computePackageLinePricing(base.price, it.quantity, pkg.discountPercent);
+        return { ...base, price: pricing.price };
+      })
+    );
+
+    return {
+      lineItems,
+      package: {
+        id: pkg.id,
+        orderCutoffHours: pkg.orderCutoffHours,
+        freeDelivery: pkg.freeDelivery,
+      },
+    };
+  }
+
+  const items = input.items ?? [];
+  if (items.length === 0) throw new Error("Oda lazima iwe na bidhaa angalau moja");
+  const lineItems = await Promise.all(items.map((item) => resolveLineItem(item)));
+  return { lineItems, package: null };
+}
+
+export function resolveOrderScheduledFor(input: {
+  module: BusinessModule;
+  scheduledFor?: string;
+  package?: ResolvedOrderPackage | null;
+  packageOrderCutoffHours?: number;
+}): Date | undefined {
+  if (!input.scheduledFor) return undefined;
+  if (input.module === "GROCERY") {
+    const cutoffHours =
+      input.package?.orderCutoffHours ?? input.packageOrderCutoffHours ?? 48;
+    return validateGroceryScheduledFor(input.scheduledFor, cutoffHours);
+  }
+  return new Date(input.scheduledFor);
+}
+
 async function buildCheckoutPayload(args: CreateOrderArgs): Promise<CheckoutIntentPayload> {
   const input = createOrderSchema.parse(args);
 
@@ -86,7 +157,7 @@ async function buildCheckoutPayload(args: CreateOrderArgs): Promise<CheckoutInte
     await assertMealSlotOpen(input.mealSlot);
   }
 
-  const lineItems = await Promise.all(input.items.map(resolveLineItem));
+  const { lineItems, package: pkg } = await resolveOrderLines(input);
   const subtotal = lineItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
   const quote = await computeDeliveryQuote({
     module: input.module,
@@ -94,12 +165,26 @@ async function buildCheckoutPayload(args: CreateOrderArgs): Promise<CheckoutInte
     subtotal,
   });
 
+  // Validate the chosen delivery day early (package orders may use a custom cutoff).
+  resolveOrderScheduledFor({
+    module: input.module,
+    scheduledFor: input.scheduledFor,
+    package: pkg,
+  });
+
+  const giftToName = input.giftToName?.trim() || undefined;
+  const giftToPhone = input.giftToPhone?.trim() || undefined;
+
   return {
     userId: input.userId,
     module: input.module,
     channel: input.channel ?? "WEB",
     address: input.address,
     note: input.note,
+    giftToName,
+    giftToPhone,
+    packageId: input.packageId,
+    packageOrderCutoffHours: pkg?.orderCutoffHours,
     mealSlot: input.mealSlot,
     subscriptionId: input.subscriptionId,
     scheduledFor: input.scheduledFor,
@@ -217,13 +302,11 @@ export async function fulfillCheckoutIntent(
       await assertPaymentReferenceAvailable(tx, normalized, intent.userId, intent.user?.locale);
     }
 
-    let scheduledFor: Date | undefined;
-    if (payload.scheduledFor) {
-      scheduledFor =
-        payload.module === "GROCERY"
-          ? validateGroceryScheduledFor(payload.scheduledFor)
-          : new Date(payload.scheduledFor);
-    }
+    const scheduledFor = resolveOrderScheduledFor({
+      module: payload.module,
+      scheduledFor: payload.scheduledFor,
+      packageOrderCutoffHours: payload.packageOrderCutoffHours,
+    });
 
     const order = await tx.order.create({
       data: {
@@ -242,6 +325,8 @@ export async function fulfillCheckoutIntent(
         deliveryZoneId: payload.deliveryZoneId ?? null,
         address: payload.address,
         note: payload.note,
+        giftToName: payload.giftToName ?? null,
+        giftToPhone: payload.giftToPhone ?? null,
         mealSlot: payload.mealSlot,
         subscriptionId: payload.subscriptionId,
         scheduledFor,

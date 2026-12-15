@@ -657,6 +657,25 @@ export const UI_MESSAGES = {
   itemsInPackage: { en: "items inside", sw: "bidhaa ndani" },
   discount: { en: "Discount", sw: "Punguzo" },
   deliveriesPerMonth: { en: "deliveries / month", sw: "utoaji / mwezi" },
+  buyPackageOnce: { en: "Buy package (one-off)", sw: "Nunua kifurushi (mara moja)" },
+  buyPackageTitle: { en: "Buy package — one-off", sw: "Nunua kifurushi — mara moja" },
+  buyPackageSub: {
+    en: "No subscription needed — pick your delivery day and we'll bring this package once.",
+    sw: "Hakuna usajili — chagua siku ya kupelekewa na tutaleta kifurushi hiki mara moja.",
+  },
+  buyPackageBack: { en: "Back to packages", sw: "Rudi kwa vifurushi" },
+  packageOneOffBadge: { en: "One-off", sw: "Mara moja" },
+  packageOriginalPrice: { en: "Original price", sw: "Bei ya awali" },
+  packageYouSave: { en: "You save", sw: "Unaokoa" },
+  shareButton: { en: "Share", sw: "Shiriki" },
+  sharePackageLead: {
+    en: "Check out this package from Monana Market:",
+    sw: "Angalia kifurushi hiki kutoka Monana Market:",
+  },
+  shareCheckoutMessage: {
+    en: "Order fresh groceries, restaurant meals and gift packages at Monana:",
+    sw: "Agiza grocery fresh, chakula na vifurushi vya zawadi kwenye Monana:",
+  },
 
   // ── Grocery shop: search, filters, pagination ──
   shopSearchPlaceholder: { en: "Search products…", sw: "Tafuta bidhaa…" },
@@ -746,6 +765,15 @@ export const UI_MESSAGES = {
     sw: "Ongeza {amount} zaidi kupata usafiri bure",
   },
   orderTotal: { en: "Total to pay", sw: "Jumla ya kulipa" },
+  giftTitle: { en: "Send as gift (Zawadi)", sw: "Tuma kama zawadi (Zawadi)" },
+  giftSub: {
+    en: "Optional — tell our team this order is a gift for someone else.",
+    sw: "Si lazima — ijulishe timu yetu kuwa oda hii ni zawadi kwa mtu mwingine.",
+  },
+  giftRecipientName: { en: "Recipient name", sw: "Jina la mpokeaji" },
+  giftRecipientNamePlaceholder: { en: "e.g. Amina Juma", sw: "mf. Amina Juma" },
+  giftRecipientPhone: { en: "Recipient phone", sw: "Simu ya mpokeaji" },
+  giftRecipientPhonePlaceholder: { en: "e.g. 0712 345 678", sw: "mf. 0712 345 678" },
   orderCreated: { en: "Order created!", sw: "Oda imeundwa!" },
   checkoutCreated: {
     en: "Almost there — complete payment to place your order.",
