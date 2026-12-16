@@ -122,6 +122,39 @@ export async function notifyAdminNewUser(user: {
   );
 }
 
+/**
+ * Emergency grocery order (mteja anahitaji bidhaa LEO) — admin lazima aone haraka.
+ * Paid already at checkout; fee already included in the total.
+ */
+export async function notifyAdminEmergencyOrder(params: {
+  id: string;
+  channel: string;
+  total: number | string;
+  emergencyFee: number | string;
+  address?: string | null;
+  note?: string | null;
+  scheduledFor?: Date | null;
+  customer?: { name?: string | null; phone: string } | null;
+  items?: Array<{ name: string; quantity: number; price: number | string }>;
+}) {
+  const lines =
+    params.items?.map((i) => `  • ${i.quantity}x ${i.name}`).join("\n") ?? "  (hakuna items)";
+  const when = params.scheduledFor
+    ? new Date(params.scheduledFor).toLocaleString("sw-TZ")
+    : "Leo iwezekanavyo";
+  return notifyAdmin(
+    `🚨 *ODA YA DHARURA — GROCERY* #${shortId(params.id)}\n` +
+      `Mteja anahitaji bidhaa LEO! Leta haraka.\n` +
+      `Mteja: ${params.customer?.name ?? "—"} (${params.customer?.phone ?? "?"})\n` +
+      `Bidhaa:\n${lines}\n` +
+      `Jumla: *${formatTZS(Number(params.total))}* (ikiwemo ziada ya dharura ${formatTZS(Number(params.emergencyFee))})\n` +
+      `Anwani: ${params.address ?? "—"}\n` +
+      `Wakati unaotakiwa: ${when}\n` +
+      `${params.note ? `Maelezo: ${params.note}\n` : ""}` +
+      `Channel: ${params.channel}`
+  );
+}
+
 export async function notifyAdminNewOrder(params: {
   id: string;
   module: string;

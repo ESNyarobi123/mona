@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href: "/account/subscription", labelKey: "navSubscription" as const, icon: "🔄" },
   { href: "/restaurant/menu", labelKey: "navOrderFood" as const, icon: "🍽️" },
   { href: "/grocery/products", labelKey: "navShopGrocery" as const, icon: "🛍️" },
+  { href: "/grocery/emergency", labelKey: "navEmergencyOrder" as const, icon: "🚨" },
   { href: "/catering", labelKey: "navCatering" as const, icon: "🍽️", exact: true as const },
   { href: "/restaurant/orders", labelKey: "navRestOrders" as const, icon: "🍲" },
   { href: "/grocery/orders", labelKey: "navGrocOrders" as const, icon: "🛒" },
@@ -40,6 +41,7 @@ function currentNavLabel(pathname: string, t: (key: CustomerMessageKey) => strin
   if (pathname.startsWith("/grocery/checkout")) return t("checkout");
   if (pathname.startsWith("/grocery/cart")) return t("cartNav");
   if (pathname.startsWith("/grocery/packages")) return t("packages");
+  if (pathname.startsWith("/grocery/emergency")) return t("navEmergencyOrder");
   if (pathname.startsWith("/grocery/products")) return t("shopNav");
   if (pathname.startsWith("/grocery")) return t("navGrocery");
   if (pathname.startsWith("/catering/requests")) return t("navCateringOrders");

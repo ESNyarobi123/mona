@@ -20,6 +20,7 @@ import { activateSubscriptionAfterPayment } from "@monana/grocery";
 import { markCateringPaidAndConfirm } from "@monana/catering";
 import { markSocialOrderPaidAndStartKitchen } from "@monana/restaurant";
 import {
+  notifyAdminEmergencyOrder,
   notifyAdminNewOrder,
   notifyAdminSnippePaymentCompleted,
   notifyCustomerOrderReceived,
@@ -124,21 +125,32 @@ async function processIntentPayment(intent: IntentRow, mapped: "PAID" | "FAILED"
 
   const user = intent.user;
   if (user) {
-    await notifyAdminNewOrder({
+    const commonOrderInfo = {
       id: order.id,
-      module: order.module,
       channel: order.channel,
       total: Number(order.total),
       address: order.address,
       note: order.note,
-      mealSlot: order.mealSlot,
       customer: user,
       items: order.items.map((i) => ({
         name: i.name,
         quantity: Number(i.quantity),
         price: Number(i.price),
       })),
-    });
+    };
+    if (order.isEmergency) {
+      await notifyAdminEmergencyOrder({
+        ...commonOrderInfo,
+        emergencyFee: Number(order.emergencyFee ?? 0),
+        scheduledFor: order.scheduledFor,
+      });
+    } else {
+      await notifyAdminNewOrder({
+        ...commonOrderInfo,
+        module: order.module,
+        mealSlot: order.mealSlot,
+      });
+    }
   }
   await notifyAdminSnippePaymentCompleted({
     orderId: order.id,

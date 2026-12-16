@@ -203,6 +203,10 @@ model Order {
   /// Gift recipient (optional — customer sends order as a gift)
   giftToName  String?
   giftToPhone String?
+  /// Emergency grocery order (mteja anahitaji bidhaa leo, siyo siku zake za kawaida)
+  isEmergency Boolean @default(false)
+  /// Emergency fee snapshot charged at checkout (from emergency_delivery_fee setting)
+  emergencyFee Decimal? @db.Decimal(12, 2)
   /// Restaurant: which meal window (asubuhi/mchana/usiku)
   mealSlot  MealSlot?
   /// Grocery tier (null for restaurant orders)

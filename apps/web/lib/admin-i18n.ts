@@ -612,6 +612,21 @@ export const ADMIN_MESSAGES = {
   hideSecret: { en: "Hide", sw: "Ficha" },
   copyValue: { en: "Copy", sw: "Nakili" },
   saveSettings: { en: "Save settings", sw: "Hifadhi mipangilio" },
+  emergencyFeeLabel: { en: "Emergency fee (grocery)", sw: "Ada ya dharura (grocery)" },
+  emergencyFeeHint: {
+    en: "Flat fee added to every emergency grocery order (customer needs goods TODAY).",
+    sw: "Ada ya kukata juu ya kila oda ya dharura ya grocery (mteja anahitaji bidhaa LEO).",
+  },
+  emergencyBadgeTitle: {
+    en: "Emergency grocery order — deliver today",
+    sw: "Oda ya dharura — huletewa leo",
+  },
+  emergencyBadgeShort: { en: "Dharura", sw: "Dharura" },
+  emergencyRegularOnly: { en: "Regular only", sw: "Za kawaida tu" },
+  emergencyOrderNote: {
+    en: "🚨 EMERGENCY: customer needs goods today — prepare and dispatch urgently.",
+    sw: "🚨 DHARURA: mteja anahitaji bidhaa leo —andaa na tutuma haraka.",
+  },
   settingsSaved: { en: "Settings saved", sw: "Mipangilio imehifadhiwa" },
 
   testNotifications: { en: "Test notifications", sw: "Majaribio ya Arifa" },

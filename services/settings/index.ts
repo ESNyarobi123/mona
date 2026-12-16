@@ -11,7 +11,12 @@ export const SETTING_KEYS = {
   SNIPPE_API_KEY: "snippe_api_key",
   /** Snippe webhook signing key (whsec_…) from Settings → Webhook Secret */
   SNIPPE_WEBHOOK_SECRET: "snippe_webhook_secret",
+  /** Flat fee charged on emergency grocery orders (TZS) */
+  EMERGENCY_DELIVERY_FEE: "emergency_delivery_fee",
 } as const;
+
+/** Default emergency fee when no setting/env provides one. */
+export const DEFAULT_EMERGENCY_DELIVERY_FEE = 5000;
 
 export type PaymentProvider = "SNIPPE" | "MANUAL";
 
@@ -27,6 +32,8 @@ export type PlatformSettings = {
   /** Public webhook URL to paste into the Snippe dashboard */
   snippeWebhookUrl: string;
   botUrl: string;
+  /** Flat fee charged on emergency grocery orders (TZS) */
+  emergencyDeliveryFee: number;
 };
 
 async function getDbValue(key: string): Promise<string | null> {
@@ -44,21 +51,29 @@ function publicAppUrl(): string {
 
 /** Merged: DB overrides, then .env fallback */
 export async function getPlatformSettings(): Promise<PlatformSettings> {
-  const [adminDb, botDb, lipaDb, lipaNameDb, snippeKeyDb, snippeSecretDb] = await Promise.all([
-    getDbValue(SETTING_KEYS.ADMIN_WHATSAPP),
-    getDbValue(SETTING_KEYS.BOT_WHATSAPP),
-    getDbValue(SETTING_KEYS.LIPA_NAMBA),
-    getDbValue(SETTING_KEYS.LIPA_NAMBA_NAME),
-    getDbValue(SETTING_KEYS.SNIPPE_API_KEY),
-    getDbValue(SETTING_KEYS.SNIPPE_WEBHOOK_SECRET),
-  ]);
+  const [adminDb, botDb, lipaDb, lipaNameDb, snippeKeyDb, snippeSecretDb, emergencyFeeDb] =
+    await Promise.all([
+      getDbValue(SETTING_KEYS.ADMIN_WHATSAPP),
+      getDbValue(SETTING_KEYS.BOT_WHATSAPP),
+      getDbValue(SETTING_KEYS.LIPA_NAMBA),
+      getDbValue(SETTING_KEYS.LIPA_NAMBA_NAME),
+      getDbValue(SETTING_KEYS.SNIPPE_API_KEY),
+      getDbValue(SETTING_KEYS.SNIPPE_WEBHOOK_SECRET),
+      getDbValue(SETTING_KEYS.EMERGENCY_DELIVERY_FEE),
+    ]);
 
   const snippeApiKey = (snippeKeyDb ?? process.env.SNIPPE_API_KEY ?? "").trim();
   const snippeWebhookSecret = (
     snippeSecretDb ??
-    process.env.SNIPPE_WEBHOOK_SECRET ??
-    ""
+    process.env.SNIPPE_WEBHOOK_SECRET ?? ""
   ).trim();
+
+  const emergencyFeeRaw = (emergencyFeeDb ?? process.env.EMERGENCY_DELIVERY_FEE ?? "").trim();
+  const emergencyFeeParsed = Number(emergencyFeeRaw);
+  const emergencyDeliveryFee =
+    emergencyFeeRaw && Number.isFinite(emergencyFeeParsed) && emergencyFeeParsed >= 0
+      ? emergencyFeeParsed
+      : DEFAULT_EMERGENCY_DELIVERY_FEE;
 
   return {
     adminWhatsappNumber:
@@ -72,6 +87,7 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
     paymentProvider: snippeApiKey ? "SNIPPE" : "MANUAL",
     snippeWebhookUrl: `${publicAppUrl()}/api/webhooks/snippe`,
     botUrl: process.env.BOT_URL ?? "http://localhost:4000",
+    emergencyDeliveryFee,
   };
 }
 
@@ -140,6 +156,7 @@ export async function updatePlatformSettings(input: {
   lipaNambaName?: string;
   snippeApiKey?: string;
   snippeWebhookSecret?: string;
+  emergencyDeliveryFee?: number;
 }) {
   const upserts: Promise<unknown>[] = [];
 
@@ -188,6 +205,16 @@ export async function updatePlatformSettings(input: {
         where: { key: SETTING_KEYS.SNIPPE_WEBHOOK_SECRET },
         create: { key: SETTING_KEYS.SNIPPE_WEBHOOK_SECRET, value: input.snippeWebhookSecret.trim() },
         update: { value: input.snippeWebhookSecret.trim() },
+      })
+    );
+  }
+  if (input.emergencyDeliveryFee !== undefined) {
+    const fee = String(Math.max(0, Math.round(input.emergencyDeliveryFee)));
+    upserts.push(
+      prisma.systemSetting.upsert({
+        where: { key: SETTING_KEYS.EMERGENCY_DELIVERY_FEE },
+        create: { key: SETTING_KEYS.EMERGENCY_DELIVERY_FEE, value: fee },
+        update: { value: fee },
       })
     );
   }

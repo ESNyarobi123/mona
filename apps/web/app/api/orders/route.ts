@@ -31,6 +31,8 @@ export async function GET(req: Request) {
     const module = url.searchParams.get("module") as BusinessModule | undefined;
     const orderType = url.searchParams.get("orderType") as "ON_DEMAND" | "SUBSCRIPTION" | null;
     const q = url.searchParams.get("q") ?? undefined;
+    const emergencyParam = url.searchParams.get("emergency");
+    const isEmergency = emergencyParam === null ? undefined : emergencyParam === "1";
     return ok(
       await listOrders(
         {
@@ -38,6 +40,7 @@ export async function GET(req: Request) {
           module: module ?? undefined,
           orderType: orderType ?? undefined,
           q,
+          isEmergency,
         },
         { page: pagination.page, limit: pagination.limit }
       )

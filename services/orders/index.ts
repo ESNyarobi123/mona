@@ -307,6 +307,7 @@ export async function listOrders(
     module?: BusinessModule;
     orderType?: GroceryOrderType;
     q?: string;
+    isEmergency?: boolean;
   },
   params?: PaginationParams
 ) {
@@ -314,6 +315,7 @@ export async function listOrders(
   if (filters.status) clauses.push({ status: filters.status });
   if (filters.module) clauses.push({ module: filters.module });
   if (filters.orderType) clauses.push({ orderType: filters.orderType });
+  if (filters.isEmergency !== undefined) clauses.push({ isEmergency: filters.isEmergency });
 
   const term = filters.q?.trim();
   if (term) {

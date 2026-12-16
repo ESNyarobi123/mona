@@ -20,6 +20,7 @@ type SettingsPayload = {
     paymentProvider: "SNIPPE" | "MANUAL";
     snippeWebhookUrl: string;
     botUrl: string;
+    emergencyDeliveryFee: number;
   };
   bot: {
     online: boolean;
@@ -55,6 +56,7 @@ export default function AdminWhatsAppPage() {
     adminWhatsappNumber: "",
     snippeApiKey: "",
     snippeWebhookSecret: "",
+    emergencyDeliveryFee: "5000",
   });
   const [showApiKey, setShowApiKey] = useState(false);
   const [showWebhookSecret, setShowWebhookSecret] = useState(false);
@@ -72,6 +74,7 @@ export default function AdminWhatsAppPage() {
         adminWhatsappNumber: data.settings.adminWhatsappNumber,
         snippeApiKey: data.settings.snippeApiKey ?? "",
         snippeWebhookSecret: data.settings.snippeWebhookSecret ?? "",
+        emergencyDeliveryFee: String(data.settings.emergencyDeliveryFee ?? 0),
       });
       setFormDirty(false);
     }
@@ -121,7 +124,10 @@ export default function AdminWhatsAppPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiPatch("/api/admin/settings", form);
+      await apiPatch("/api/admin/settings", {
+        ...form,
+        emergencyDeliveryFee: Number(form.emergencyDeliveryFee) || 0,
+      });
       setFormDirty(false);
       await load(true);
       alert(t("settingsSaved"));
@@ -404,6 +410,25 @@ export default function AdminWhatsAppPage() {
                 {copiedWebhook ? "✓" : t("copyValue")}
               </button>
             </div>
+          </div>
+
+          <div className="admin-crud-form__field admin-crud-form__field--full">
+            <label className="admin-crud-form__label" htmlFor="wa-emergency-fee">
+              {t("emergencyFeeLabel")} (TZS)
+            </label>
+            <input
+              id="wa-emergency-fee"
+              className="admin-crud-form__input"
+              type="number"
+              min={0}
+              max={1000000}
+              value={form.emergencyDeliveryFee}
+              onChange={(e) => {
+                setFormDirty(true);
+                setForm({ ...form, emergencyDeliveryFee: e.target.value });
+              }}
+            />
+            <p className="admin-wa-panel-note">{t("emergencyFeeHint")}</p>
           </div>
 
           <div className="admin-crud-form__actions admin-crud-form__field--full">

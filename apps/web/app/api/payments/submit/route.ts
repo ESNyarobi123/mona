@@ -3,6 +3,7 @@ import { submitManualPayment, getPayment } from "@monana/payment";
 import { fulfillCheckoutIntent, getCheckoutIntent } from "@monana/orders";
 import { prisma } from "@monana/db";
 import {
+  notifyAdminEmergencyOrder,
   notifyAdminNewOrder,
   notifyAdminPaymentSubmitted,
   notifyAdminPayOnDeliveryPaymentRequest,
@@ -31,21 +32,32 @@ export async function POST(req: Request) {
       const user = await prisma.user.findUnique({ where: { id: order.userId } });
 
       if (user) {
-        await notifyAdminNewOrder({
+        const commonOrderInfo = {
           id: order.id,
-          module: order.module,
           channel: order.channel,
           total: Number(order.total),
           address: order.address,
           note: order.note,
-          mealSlot: order.mealSlot,
           customer: user,
           items: order.items.map((i) => ({
             name: i.name,
             quantity: Number(i.quantity),
             price: Number(i.price),
           })),
-        });
+        };
+        if (order.isEmergency) {
+          await notifyAdminEmergencyOrder({
+            ...commonOrderInfo,
+            emergencyFee: Number(order.emergencyFee ?? 0),
+            scheduledFor: order.scheduledFor,
+          });
+        } else {
+          await notifyAdminNewOrder({
+            ...commonOrderInfo,
+            module: order.module,
+            mealSlot: order.mealSlot,
+          });
+        }
         await notifyAdminPaymentSubmitted({
           orderId: order.id,
           amount: Number(payment.amount),

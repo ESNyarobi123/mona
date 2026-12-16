@@ -9540,3 +9540,26 @@ a.admin-order-id:hover {
   max-width: 65%;
   overflow-wrap: anywhere;
 }
+
+/* ── Emergency grocery order badge (oda ya dharura) ────────────────────── */
+
+.admin-compact-table__module-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.admin-emergency-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #fdecea;
+  color: #b42318;
+  border: 1px solid #f4b6b1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

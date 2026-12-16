@@ -247,6 +247,8 @@ export const createOrderSchema = z
     subscriptionId: z.string().optional(),
     scheduledFor: z.string().datetime().optional(),
     paymentTiming: paymentTimingSchema.default("PAY_NOW"),
+    /** Emergency grocery order — deliver TODAY, bypasses package delivery-day rules */
+    isEmergency: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.module === "GROCERY" && data.packageId && data.subscriptionId) {
@@ -357,6 +359,8 @@ export const platformSettingsSchema = z.object({
   /** Snippe gateway — empty string clears the key (falls back to Lipa Namba) */
   snippeApiKey: z.string().max(300).optional(),
   snippeWebhookSecret: z.string().max(300).optional(),
+  /** Flat fee charged on emergency grocery orders (TZS) */
+  emergencyDeliveryFee: z.number().min(0).max(1_000_000).optional(),
 });
 
 export const landingTickerSettingsSchema = z.object({

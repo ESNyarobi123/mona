@@ -65,6 +65,8 @@ type Order = {
   note: string | null;
   giftToName?: string | null;
   giftToPhone?: string | null;
+  isEmergency?: boolean;
+  emergencyFee?: string | number | null;
   mealSlot: string | null;
   channel?: string;
   orderType?: string | null;
@@ -225,7 +227,19 @@ function OrderList({
                   </div>
                 </td>
                 <td>
-                  <StatusBadge status={o.module} />
+                  <div className="admin-compact-table__module-cell">
+                    <StatusBadge status={o.module} />
+                    {o.isEmergency ? (
+                      <span
+                        className="admin-emergency-badge"
+                        title={t("emergencyBadgeTitle")}
+                        aria-label={t("emergencyBadgeTitle")}
+                      >
+                        🚨
+                        {t("emergencyBadgeShort")}
+                      </span>
+                    ) : null}
+                  </div>
                 </td>
                 <td>
                   <span className="admin-compact-table__amount">{formatMoney(o.total)}</span>
@@ -319,6 +333,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
+  const [emergencyFilter, setEmergencyFilter] = useState<"" | "1" | "0">("");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -341,6 +356,7 @@ export default function AdminOrdersPage() {
     const q = new URLSearchParams({ limit: "100" });
     if (filter) q.set("status", filter);
     if (moduleFilter) q.set("module", moduleFilter);
+    if (emergencyFilter) q.set("emergency", emergencyFilter);
     if (search.trim()) q.set("q", search.trim());
     apiGet<OrdersResponse>(`/api/orders?${q}`)
       .then((data) => setOrders(normalizeApiList(data)))
@@ -350,7 +366,7 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     load();
-  }, [filter, moduleFilter, search]);
+  }, [filter, moduleFilter, emergencyFilter, search]);
 
   const stats = useMemo(() => {
     const pending = orders.filter((o) => PENDING_STATUSES.has(o.status)).length;
@@ -490,6 +506,19 @@ export default function AdminOrdersPage() {
                 onClick={() => setFilter(status)}
               >
                 {statusLabel(status)}
+              </button>
+            ))}
+          </div>
+
+          <div className="admin-order-status-chips" role="group" aria-label={t("emergencyBadgeTitle")}>
+            {(["", "1", "0"] as const).map((value) => (
+              <button
+                key={value || "all"}
+                type="button"
+                className={`admin-order-status-chip${emergencyFilter === value ? " is-active" : ""}`}
+                onClick={() => setEmergencyFilter(value)}
+              >
+                {value === "1" ? `🚨 ${t("emergencyBadgeTitle")}` : value === "0" ? t("emergencyRegularOnly") : t("allModules")}
               </button>
             ))}
           </div>
@@ -642,7 +671,24 @@ export default function AdminOrdersPage() {
                   <dt>{t("module")}</dt>
                   <dd>
                     <StatusBadge status={selected.module} />
+                    {selected.isEmergency ? (
+                      <span className="admin-emergency-badge" title={t("emergencyBadgeTitle")}>
+                        🚨 {t("emergencyBadgeShort")}
+                      </span>
+                    ) : null}
                   </dd>
+                  {selected.isEmergency ? (
+                    <>
+                      <dt>{t("emergencyBadgeTitle")}</dt>
+                      <dd>{t("emergencyOrderNote")}</dd>
+                      {selected.emergencyFee != null ? (
+                        <>
+                          <dt>{t("emergencyFeeLabel")}</dt>
+                          <dd>{formatMoney(selected.emergencyFee)}</dd>
+                        </>
+                      ) : null}
+                    </>
+                  ) : null}
                   {selected.orderType ? (
                     <>
                       <dt>{t("orderTypeField")}</dt>
@@ -749,6 +795,12 @@ export default function AdminOrdersPage() {
                     <dd>
                       {selected.deliveryFee != null ? formatMoney(selected.deliveryFee) : "—"}
                     </dd>
+                    {selected.emergencyFee != null ? (
+                      <>
+                        <dt>🚨 {t("emergencyFeeLabel")}</dt>
+                        <dd>{formatMoney(selected.emergencyFee)}</dd>
+                      </>
+                    ) : null}
                     <dt>{t("total")}</dt>
                     <dd>
                       <strong>{formatMoney(selected.total)}</strong>

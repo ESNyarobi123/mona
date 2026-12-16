@@ -1,6 +1,6 @@
 import { prisma, type Prisma, type BusinessModule, type MealSlot } from "@monana/db";
 import { createOrderSchema } from "@monana/types";
-import { computeDeliveryQuote } from "@monana/settings";
+import { computeDeliveryQuote, getPlatformSettings } from "@monana/settings";
 import {
   computePackageLinePricing,
   genOrderRef,
@@ -28,6 +28,8 @@ export type CreateOrderArgs = {
   subscriptionId?: string;
   scheduledFor?: string;
   paymentTiming?: "PAY_NOW" | "PAY_ON_DELIVERY";
+  /** Emergency grocery order — deliver today, bypasses delivery-day/cutoff rules */
+  isEmergency?: boolean;
 };
 
 const CHECKOUT_INTENT_TTL_HOURS = 24;
@@ -59,6 +61,9 @@ export type CheckoutIntentPayload = {
   subtotal: number;
   deliveryFee: number;
   deliveryZoneId?: string | null;
+  isEmergency?: boolean;
+  /** TZS — charged on top of subtotal + deliveryFee for emergency grocery orders */
+  emergencyFee?: number;
 };
 
 async function resolveLineItem(it: { productId?: string; menuItemId?: string; quantity: number }) {
@@ -140,8 +145,17 @@ export function resolveOrderScheduledFor(input: {
   scheduledFor?: string;
   package?: ResolvedOrderPackage | null;
   packageOrderCutoffHours?: number;
+  isEmergency?: boolean;
 }): Date | undefined {
   if (!input.scheduledFor) return undefined;
+  if (input.module === "GROCERY" && input.isEmergency) {
+    // Emergency: customer needs the goods TODAY — day/cutoff rules do not apply.
+    const deliveryAt = new Date(input.scheduledFor);
+    if (Number.isNaN(deliveryAt.getTime())) {
+      throw new Error("Tarehe ya utoaji si sahihi");
+    }
+    return deliveryAt;
+  }
   if (input.module === "GROCERY") {
     const cutoffHours =
       input.package?.orderCutoffHours ?? input.packageOrderCutoffHours ?? 48;
@@ -165,11 +179,19 @@ async function buildCheckoutPayload(args: CreateOrderArgs): Promise<CheckoutInte
     subtotal,
   });
 
+  // Emergency grocery orders charge the admin-editable flat fee and skip the
+  // normal delivery-day/cutoff rules — the customer needs the goods today.
+  const isEmergency = Boolean(input.isEmergency) && input.module === "GROCERY";
+  const emergencyFee = isEmergency
+    ? (await getPlatformSettings()).emergencyDeliveryFee
+    : undefined;
+
   // Validate the chosen delivery day early (package orders may use a custom cutoff).
   resolveOrderScheduledFor({
     module: input.module,
     scheduledFor: input.scheduledFor,
     package: pkg,
+    isEmergency,
   });
 
   const giftToName = input.giftToName?.trim() || undefined;
@@ -192,6 +214,8 @@ async function buildCheckoutPayload(args: CreateOrderArgs): Promise<CheckoutInte
     subtotal: quote.subtotal,
     deliveryFee: quote.deliveryFee,
     deliveryZoneId: quote.zoneId,
+    isEmergency,
+    emergencyFee,
   };
 }
 
@@ -233,7 +257,7 @@ async function assertPaymentReferenceAvailable(
 /** Stage checkout — no Order row until customer submits payment reference. */
 export async function createCheckoutIntent(args: CreateOrderArgs) {
   const payload = await buildCheckoutPayload(args);
-  const total = payload.subtotal + payload.deliveryFee;
+  const total = payload.subtotal + payload.deliveryFee + (payload.emergencyFee ?? 0);
 
   return prisma.checkoutIntent.create({
     data: {
@@ -306,6 +330,7 @@ export async function fulfillCheckoutIntent(
       module: payload.module,
       scheduledFor: payload.scheduledFor,
       packageOrderCutoffHours: payload.packageOrderCutoffHours,
+      isEmergency: payload.isEmergency,
     });
 
     const order = await tx.order.create({
@@ -327,6 +352,8 @@ export async function fulfillCheckoutIntent(
         note: payload.note,
         giftToName: payload.giftToName ?? null,
         giftToPhone: payload.giftToPhone ?? null,
+        isEmergency: payload.isEmergency ?? false,
+        emergencyFee: payload.emergencyFee ?? null,
         mealSlot: payload.mealSlot,
         subscriptionId: payload.subscriptionId,
         scheduledFor,
