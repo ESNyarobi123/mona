@@ -7,7 +7,6 @@ import { apiGet, apiPost, getStoredUser, isApiNotFoundError } from "../../lib/ad
 import { formatMoney } from "../../lib/format";
 import {
   canCustomerPayOrder,
-  isWaitingForDeliveryBeforePayment,
   normalizePaymentProofReference,
   normalizeTanzaniaPhone,
   paymentReferenceInvalidMessage,
@@ -149,7 +148,6 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
           setDone(true);
           return;
         }
-        if (isWaitingForDeliveryBeforePayment(currentOrder)) return;
         if (!canCustomerPayOrder(currentOrder)) {
           setError(t("paymentUnavailable"));
           return;
@@ -319,7 +317,6 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
 
   const orderRef = orderId.slice(-6).toUpperCase();
   const isCancelled = order?.status === "CANCELLED";
-  const payOnDeliveryTooEarly = !!order && isWaitingForDeliveryBeforePayment(order);
   const alreadySubmitted =
     done &&
     (isIntent ||
@@ -377,17 +374,6 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
           </p>
           <Link href={cfg.ordersHref} className="landing-btn landing-btn--navy">
             {t("viewYourOrders")}
-          </Link>
-        </div>
-      ) : payOnDeliveryTooEarly ? (
-        <div className="payment-done">
-          <span className="payment-done__icon" aria-hidden>
-            📦
-          </span>
-          <h2>{t("payOnDeliveryWaitTitle")}</h2>
-          <p>{t("payOnDeliveryWaitHint")}</p>
-          <Link href={`/account/orders/${orderId}`} className="landing-btn landing-btn--navy">
-            {t("trackOrderStatus")}
           </Link>
         </div>
       ) : provider === "SNIPPE" && !pushSent ? (
@@ -515,7 +501,7 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
               {payInfo.qrDataUrl ? (
                 <img
                   src={payInfo.qrDataUrl}
-                  alt={`QR Lipa Namba ${payInfo.instructions.lipaNamba}`}
+                  alt={`QR ${t("payNumberLabel")} ${payInfo.instructions.lipaNamba}`}
                   className="payment-qr"
                   width={280}
                   height={280}
@@ -526,7 +512,7 @@ export function OrderPaymentView({ orderId }: { orderId: string }) {
 
             <div className="payment-lipa">
               <div className="payment-lipa__row">
-                <span className="payment-lipa__label">Lipa Namba</span>
+                <span className="payment-lipa__label">{t("payNumberLabel")}</span>
                 <strong className="payment-lipa__number">{payInfo.instructions.lipaNamba}</strong>
               </div>
               <div className="payment-lipa__row">

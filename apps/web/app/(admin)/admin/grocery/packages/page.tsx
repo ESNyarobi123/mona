@@ -20,6 +20,7 @@ type Package = {
   id: string;
   name: string;
   description: string | null;
+  promoLabel?: string | null;
   kind: "WEEKLY_BASKET" | "MONTHLY_PANTRY";
   price: string | number;
   active: boolean;
@@ -33,6 +34,7 @@ type Package = {
 const emptyForm = {
   name: "",
   description: "",
+  promoLabel: "",
   kind: "WEEKLY_BASKET" as Package["kind"],
   price: "",
   deliveriesPerMonth: "1",
@@ -119,6 +121,7 @@ export default function GroceryPackagesPage() {
     setForm({
       name: p.name,
       description: p.description ?? "",
+      promoLabel: p.promoLabel ?? "",
       kind: p.kind,
       price: String(p.price),
       deliveriesPerMonth: String(p.deliveriesPerMonth),
@@ -158,6 +161,7 @@ export default function GroceryPackagesPage() {
     const body = {
       name: form.name.trim(),
       description: form.description.trim() || undefined,
+      promoLabel: form.promoLabel.trim() || null,
       kind: form.kind,
       price: Number(form.price),
       deliveriesPerMonth: form.kind === "MONTHLY_PANTRY" ? Number(form.deliveriesPerMonth) : 1,
@@ -322,6 +326,9 @@ export default function GroceryPackagesPage() {
                           {tf("upfrontDiscountShort", { n: Number(p.discountPercent) })}
                         </span>
                       ) : null}
+                      {p.promoLabel ? (
+                        <span className="admin-kitchen-pill">🏷️ {p.promoLabel}</span>
+                      ) : null}
                       {p.freeDelivery ? (
                         <span className="admin-kitchen-pill">{t("freeDeliveryBadge")}</span>
                       ) : null}
@@ -383,6 +390,9 @@ export default function GroceryPackagesPage() {
                       <span className="admin-kitchen-pill admin-kitchen-pill--hot">
                         {tf("upfrontDiscountShort", { n: Number(form.discountPercent) })}
                       </span>
+                    ) : null}
+                    {form.promoLabel.trim() ? (
+                      <span className="admin-kitchen-pill">🏷️ {form.promoLabel.trim()}</span>
                     ) : null}
                     {form.freeDelivery ? (
                       <span className="admin-kitchen-pill">{t("freeDeliveryBadge")}</span>
@@ -474,6 +484,21 @@ export default function GroceryPackagesPage() {
                         placeholder={t("descriptionPlaceholder")}
                         rows={3}
                       />
+                    </div>
+
+                    <div className="admin-crud-form__field admin-crud-form__field--full">
+                      <label className="admin-crud-form__label" htmlFor="pkg-promo-label">
+                        {t("promoLabel")}
+                      </label>
+                      <input
+                        id="pkg-promo-label"
+                        className="admin-crud-form__input"
+                        value={form.promoLabel}
+                        onChange={(e) => setForm({ ...form, promoLabel: e.target.value })}
+                        placeholder={t("promoLabelPlaceholder")}
+                        maxLength={80}
+                      />
+                      <p className="admin-crud-form__hint">{t("promoLabelHint")}</p>
                     </div>
                   </div>
                 </section>

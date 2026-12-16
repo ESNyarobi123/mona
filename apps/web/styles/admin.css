@@ -9336,3 +9336,207 @@ a.admin-order-id:hover {
   color: var(--mn-navy);
   margin-bottom: 0.15rem;
 }
+
+/* ── Compact admin lists (orders / payments) ───────────────────── */
+.admin-orders-table,
+.admin-payments-table {
+  min-width: 820px;
+}
+
+.admin-compact-table th,
+.admin-compact-table td {
+  padding: 0.6rem 0.75rem;
+  vertical-align: middle;
+  font-size: 0.8rem;
+}
+
+.admin-compact-table th {
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.admin-compact-row {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.admin-compact-row:hover {
+  background: rgba(255, 107, 44, 0.045);
+}
+
+.admin-compact-row:focus-visible {
+  outline: 2px solid var(--mn-orange);
+  outline-offset: -2px;
+}
+
+.admin-compact-table__ref,
+.admin-compact-table__person {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.admin-compact-table__icon {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  background: rgba(42, 63, 102, 0.08);
+  border: 1px solid var(--admin-border);
+}
+
+.admin-compact-table__person .admin-order-card__avatar {
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 0.62rem;
+}
+
+.admin-compact-table__customer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.admin-compact-table__customer strong {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mn-navy);
+  white-space: nowrap;
+}
+
+.admin-compact-table__customer small {
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-compact-table__amount {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--mn-orange-dark);
+  white-space: nowrap;
+}
+
+.admin-compact-table__sub {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.66rem;
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.admin-compact-table__method {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--mn-navy);
+  white-space: nowrap;
+}
+
+.admin-compact-table__status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.admin-compact-table__flag {
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: help;
+}
+
+.admin-compact-table__date {
+  font-size: 0.72rem;
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.admin-compact-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+  min-width: max-content;
+}
+
+.admin-compact-table__actions .admin-btn {
+  padding: 0.28rem 0.5rem;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.admin-payment-ref--inline {
+  display: inline-block;
+  max-width: 11rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--admin-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+/* Complete detail rows inside order / payment popups */
+.admin-detail-kv {
+  display: grid;
+  grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.admin-detail-kv dt {
+  color: var(--admin-muted);
+  font-weight: 600;
+}
+
+.admin-detail-kv dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--mn-navy);
+  overflow-wrap: anywhere;
+}
+
+.admin-detail-kv dd code {
+  max-width: 100%;
+}
+
+.admin-detail-payment-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-bg);
+}
+
+.admin-detail-breakdown {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--admin-border);
+}
+
+.admin-payment-detail__order-row > span:last-child {
+  text-align: right;
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}
+
+.admin-payment-detail__order-row code {
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}

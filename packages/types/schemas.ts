@@ -169,11 +169,22 @@ export const updateCustomOrderSchema = z.object({
   adminNote: z.string().trim().max(1000).nullable().optional(),
 });
 
-/** Admin: send RFQ price for a Social Order (pay-before-cook, no COD). */
-export const sendSocialOrderQuoteSchema = z.object({
-  quotedPrice: z.coerce.number().positive("Bei lazima iwe zaidi ya 0"),
-  adminNote: z.string().trim().max(1000).nullable().optional(),
-});
+/**
+ * Admin: send RFQ price for a Social Order (pay-before-cook, no COD).
+ * Legacy: quotedPrice only.
+ * Emergency/itemized: itemsCost + surcharge + deliveryFee → total = sum.
+ */
+export const sendSocialOrderQuoteSchema = z
+  .object({
+    quotedPrice: z.coerce.number().positive("Bei lazima iwe zaidi ya 0").optional(),
+    itemsCost: z.coerce.number().nonnegative("Bidhaa haiwezi kuwa chini ya 0").optional(),
+    surcharge: z.coerce.number().nonnegative("Ziada haiwezi kuwa chini ya 0").optional(),
+    deliveryFee: z.coerce.number().nonnegative("Usafiri hauwezi kuwa chini ya 0").optional(),
+    adminNote: z.string().trim().max(1000).nullable().optional(),
+  })
+  .refine((v) => v.itemsCost !== undefined || v.quotedPrice !== undefined, {
+    message: "Weka kiasi cha bidhaa au bei",
+  });
 
 export const unitCodeSchema = z
   .string()
@@ -223,15 +234,42 @@ export const createOrderSchema = z
     userId: z.string().min(1),
     module: businessModuleSchema,
     channel: channelSchema.default("WEB"),
-    items: z.array(cartItemSchema).min(1, "Oda lazima iwe na bidhaa angalau moja"),
+    /** Ignored when packageId is supplied (items come from the package snapshot). */
+    items: z.array(cartItemSchema).optional(),
+    /** One-off purchase of a GroceryPackage (no subscription created). */
+    packageId: z.string().min(1).optional(),
     address: z.string().optional(),
     note: z.string().optional(),
+    /** Optional gift recipient — shown to admin as "Zawadi kwa". */
+    giftToName: z.string().trim().max(120).optional(),
+    giftToPhone: z.string().trim().max(30).optional(),
     mealSlot: mealSlotSchema.optional(),
     subscriptionId: z.string().optional(),
     scheduledFor: z.string().datetime().optional(),
     paymentTiming: paymentTimingSchema.default("PAY_NOW"),
   })
   .superRefine((data, ctx) => {
+    if (data.module === "GROCERY" && data.packageId && data.subscriptionId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Oda ya kifurushi haiwezi kuunganishwa na usajili",
+        path: ["packageId"],
+      });
+    }
+    if (data.packageId && data.module !== "GROCERY") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Kifurushi kinapatikana kwa grocery pekee",
+        path: ["packageId"],
+      });
+    }
+    if (!data.packageId && (!data.items || data.items.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Oda lazima iwe na bidhaa angalau moja",
+        path: ["items"],
+      });
+    }
     if (data.module === "GROCERY" && !data.subscriptionId && !data.scheduledFor) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -430,6 +468,8 @@ export const packageKindSchema = z.enum(["WEEKLY_BASKET", "MONTHLY_PANTRY"]);
 export const groceryPackageSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
+  /** Optional promo badge shown on customer package cards. */
+  promoLabel: z.string().trim().max(80).nullable().optional(),
   kind: packageKindSchema.default("WEEKLY_BASKET"),
   price: z.number().positive(),
   items: z.array(z.object({ productId: z.string(), quantity: z.number().positive() })).min(1),
@@ -732,12 +772,24 @@ export const deliveryPricingConfigSchema = z.object({
 
 export const updateDeliveryPricingConfigSchema = deliveryPricingConfigSchema.partial();
 
-export const deliveryQuoteSchema = z.object({
-  module: businessModuleSchema,
-  address: z.string().optional(),
-  items: z.array(cartItemSchema).min(1),
-  forceFreeDelivery: z.boolean().optional(),
-});
+export const deliveryQuoteSchema = z
+  .object({
+    module: businessModuleSchema,
+    address: z.string().optional(),
+    items: z.array(cartItemSchema).optional(),
+    /** Quote a one-off package purchase (discounted package items). */
+    packageId: z.string().min(1).optional(),
+    forceFreeDelivery: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.packageId && (!data.items || data.items.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Onyesha bidhaa au packageId",
+        path: ["items"],
+      });
+    }
+  });
 
 export const updateDeliveryZoneSchema = deliveryZoneSchema.partial();
 
@@ -768,3 +820,16 @@ export type SendSocialOrderQuoteSchemaInput = z.infer<typeof sendSocialOrderQuot
 export type BusinessModule = z.infer<typeof businessModuleSchema>;
 export type MealSlot = z.infer<typeof mealSlotSchema>;
 export type CustomOrderStatus = z.infer<typeof customOrderStatusSchema>;
+
+/** Customer message to the Monana team (support inbox). */
+export const createSupportMessageSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().min(6).max(30).optional(),
+  message: z.string().trim().min(2).max(2000),
+  contextKind: z.string().trim().max(60).optional(),
+  contextId: z.string().trim().max(120).optional(),
+});
+
+export const replySupportMessageSchema = z.object({
+  reply: z.string().trim().min(2).max(4000),
+});

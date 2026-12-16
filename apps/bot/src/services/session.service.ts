@@ -1,4 +1,5 @@
 import type { BusinessModule } from "./api.service";
+import { deleteBotSession, fetchBotSessions, persistBotSession } from "./session-store";
 
 export type AppLocale = "en" | "sw";
 
@@ -16,6 +17,8 @@ export type State =
   | "ASK_PAYMENT_TIMING"
   | "ASK_SUB_ADDRESS"
   | "CHOOSING_PAY_ORDER"
+  | "CHOOSING_PAY_PHONE"
+  | "ASK_PAY_PHONE"
   | "AWAIT_PAYMENT"
   | "ASK_PAYMENT_REFERENCE"
   | "CHOOSING_RESTAURANT_HUB"
@@ -76,6 +79,8 @@ export type SessionData = {
   paymentProvider?: "SNIPPE" | "MANUAL";
   payAmount?: number;
   payerPhone?: string;
+  /** Heading shown when the payment request was started (restored after restarts). */
+  payHeading?: string;
   payOrders?: { id: string; total: string; status: string }[];
   botMenu?: BotMenuCache;
   groceryPackages?: {
@@ -100,6 +105,27 @@ export type Session = { state: State; data: SessionData };
 
 const sessions = new Map<string, Session>();
 
+/** Serialize persistence per phone so concurrent mutations cannot persist out of order. */
+const persistQueues = new Map<string, Promise<unknown>>();
+
+function enqueuePersist(phone: string, task: () => Promise<void>): void {
+  const prev = persistQueues.get(phone) ?? Promise.resolve();
+  // Recover from a previous failure so one transient error never blocks later writes.
+  const next = prev.catch(() => undefined).then(task);
+  persistQueues.set(phone, next);
+  next.catch((err: unknown) => {
+    console.warn(
+      "[bot] session persist failed (in-memory session keeps working):",
+      err instanceof Error ? err.message : err
+    );
+  });
+}
+
+/** Strip `undefined` values so the payload is valid JSON for the Prisma Json column. */
+function toStorable(data: SessionData): SessionData {
+  return JSON.parse(JSON.stringify(data)) as SessionData;
+}
+
 export function getSession(phone: string): Session {
   return sessions.get(phone) ?? { state: "IDLE", data: { cart: [], locale: "en" } };
 }
@@ -108,11 +134,31 @@ export function patchSession(phone: string, state: State, data: Partial<SessionD
   const current = getSession(phone);
   const next: Session = { state, data: { ...current.data, ...data } };
   sessions.set(phone, next);
+  enqueuePersist(phone, () => persistBotSession(phone, next.state, toStorable(next.data)));
   return next;
 }
 
 export function clearSession(phone: string): void {
   sessions.delete(phone);
+  enqueuePersist(phone, () => deleteBotSession(phone));
+}
+
+/** Restore sessions persisted before the last restart into the hot Map. */
+export async function restorePersistedSessions(): Promise<number> {
+  const rows = await fetchBotSessions();
+  for (const row of rows) {
+    if (!row?.phone) continue;
+    const raw = (row.data ?? {}) as Partial<SessionData>;
+    sessions.set(row.phone, {
+      state: (row.state as State) ?? "IDLE",
+      data: {
+        ...raw,
+        locale: raw.locale ?? "en",
+        cart: Array.isArray(raw.cart) ? raw.cart : [],
+      },
+    });
+  }
+  return rows.length;
 }
 
 export function sessionLocale(phone: string): AppLocale {

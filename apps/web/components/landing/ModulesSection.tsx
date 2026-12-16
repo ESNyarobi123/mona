@@ -12,7 +12,7 @@ export function ModulesSection() {
       emoji: "🛒",
       title: t("modGrocTitle"),
       description: t("modGrocDesc"),
-      tags: [t("tagOnDemand"), t("tagWeeklyBasket"), t("tagSave5Pct"), t("tagFreeDelivery")],
+      tags: [t("tagOnDemand"), t("tagWeeklyBasket"), t("tagSave5Pct")],
       href: "/grocery",
       cta: t("modGrocCta"),
       btnClass: "landing-btn--orange",

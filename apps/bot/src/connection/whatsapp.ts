@@ -9,8 +9,10 @@ import {
 } from "baileys";
 import { Boom } from "@hapi/boom";
 import qrcode from "qrcode-terminal";
+import { botMessage } from "@monana/i18n";
 import type { WAMessage } from "baileys";
 import { extractPhoneFromMessage } from "../utils/phone";
+import { sessionLocale } from "../services/session.service";
 import { setBotState, setConnectedJid, setLatestQr } from "./bot-state";
 
 export type IncomingMessage = {
@@ -31,11 +33,28 @@ let messageHandler: MessageHandler | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let connecting = false;
 
+/** Exponential backoff between reconnect attempts; resets on a successful connection. */
+const TRANSIENT_BASE_MS = 2000;
+const PERMANENT_BASE_MS = 10_000;
+const RECONNECT_MAX_MS = 5 * 60 * 1000;
+let reconnectAttempts = 0;
+
+function nextBackoffDelay(permanent: boolean): number {
+  const base = permanent ? PERMANENT_BASE_MS : TRANSIENT_BASE_MS;
+  const delay = Math.min(base * Math.pow(2, reconnectAttempts), RECONNECT_MAX_MS);
+  reconnectAttempts += 1;
+  return delay;
+}
+
 function disconnectCode(lastDisconnect: unknown): number | undefined {
   return (lastDisconnect as { error?: Boom })?.error?.output?.statusCode;
 }
 
-function shouldClearSession(code: number | undefined): boolean {
+/**
+ * Permanent disconnects: the linked session is dead — the auth files must be
+ * cleared and the number re-linked by scanning a fresh QR (admin /admin/whatsapp).
+ */
+function isPermanentDisconnect(code: number | undefined): boolean {
   return (
     code === DisconnectReason.loggedOut ||
     code === DisconnectReason.badSession ||
@@ -45,7 +64,7 @@ function shouldClearSession(code: number | undefined): boolean {
 }
 
 function shouldReconnect(code: number | undefined): boolean {
-  if (code === DisconnectReason.loggedOut) return true;
+  // Another WhatsApp Web/Web session took over — reconnecting would fight it.
   if (code === DisconnectReason.connectionReplaced) return false;
   return true;
 }
@@ -76,15 +95,24 @@ function teardownSocket(): void {
   sock = null;
 }
 
-function scheduleReconnect(clearSession: boolean, delayMs = 1500): void {
+function scheduleReconnect(clearSession: boolean, delayMs = TRANSIENT_BASE_MS): void {
   if (!messageHandler) return;
   if (reconnectTimer) clearTimeout(reconnectTimer);
 
+  console.log(
+    `[bot] reconnect in ${Math.round(delayMs / 1000)}s${clearSession ? " (session itafutwa kwanza)" : ""}`
+  );
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     void (async () => {
-      if (clearSession) await clearAuthSession();
-      await connectWhatsApp(messageHandler!);
+      try {
+        if (clearSession) await clearAuthSession();
+        await connectWhatsApp(messageHandler!);
+      } catch (err) {
+        // Never let a failed reconnect become an unhandled rejection/crash loop.
+        console.error("[bot] reconnect attempt failed:", err);
+        scheduleReconnect(clearSession, nextBackoffDelay(clearSession));
+      }
     })();
   }, delayMs);
 }
@@ -116,23 +144,37 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
 
       if (connection === "close") {
         const code = disconnectCode(lastDisconnect);
-        const clearSession = shouldClearSession(code);
+        const permanent = isPermanentDisconnect(code);
         const reconnect = shouldReconnect(code);
 
         setConnectedJid(null);
         setLatestQr(null);
-        setBotState(clearSession ? "logged_out" : "disconnected");
+        setBotState(permanent ? "logged_out" : "disconnected");
 
         console.log("[bot] connection closed.", {
           code,
           reconnect,
-          clearSession,
+          permanent,
+          attempt: reconnectAttempts + 1,
         });
 
-        if (reconnect) {
-          scheduleReconnect(clearSession, clearSession ? 800 : 2000);
+        if (!reconnect) {
+          console.warn(
+            "[bot] connectionReplaced — bot haiatarajiwa ku-reconnect (kifaa kingine kimechukua nafasi)."
+          );
+          return;
         }
+
+        if (permanent) {
+          console.error(
+            "[bot] WhatsApp imefunga session moja kwa moja (loggedOut/badSession/forbidden) — " +
+              "session itafutwa. NI LAZIMU ku-link tena: skani QR mpya kutoka /admin/whatsapp."
+          );
+        }
+
+        scheduleReconnect(permanent, nextBackoffDelay(permanent));
       } else if (connection === "open") {
+        reconnectAttempts = 0;
         setConnectedJid(sock?.user?.id ?? null);
         console.log("[bot] connected to WhatsApp ✅", sock?.user?.id);
       }
@@ -154,9 +196,19 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
           continue;
         }
         console.log(`[bot] msg from ${phone}: ${text.trim().slice(0, 40)}`);
-        await onMessage({ from, phone, text: text.trim() }, async (reply) => {
-          await sock!.sendMessage(from, { text: reply });
-        });
+        try {
+          await onMessage({ from, phone, text: text.trim() }, async (reply) => {
+            await sock!.sendMessage(from, { text: reply });
+          });
+        } catch (err) {
+          // One failing handler must never take the whole process down.
+          console.error(`[bot] handler crashed for ${phone}:`, err);
+          try {
+            await sock!.sendMessage(from, { text: botMessage(sessionLocale(phone), "errorGeneric") });
+          } catch (replyErr) {
+            console.error("[bot] could not deliver error fallback message:", replyErr);
+          }
+        }
       }
     });
 

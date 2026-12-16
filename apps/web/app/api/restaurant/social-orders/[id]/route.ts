@@ -6,6 +6,7 @@ import {
 import { updateCustomOrderSchema } from "@monana/types";
 import { handle, ok, parseBody } from "../../../../../lib/api";
 import { ApiError, getAuth, requireAdmin, requireAuth } from "../../../../../lib/auth";
+import { notifyCustomerSocialOrderRejected } from "../../../../../lib/whatsapp";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -30,13 +31,26 @@ export function PATCH(req: Request, ctx: Ctx) {
     requireAdmin(req);
     const { id } = await ctx.params;
     const input = await parseBody(req, updateCustomOrderSchema);
-    return ok(
-      await updateCustomOrderStatus(id, {
-        status: input.status,
-        quotedPrice: input.quotedPrice,
-        adminNote: input.adminNote,
-      })
-    );
+    const updated = await updateCustomOrderStatus(id, {
+      status: input.status,
+      quotedPrice: input.quotedPrice,
+      adminNote: input.adminNote,
+    });
+
+    if (updated.status === "REJECTED" && updated.adminNote && updated.user?.phone) {
+      try {
+        await notifyCustomerSocialOrderRejected({
+          phone: updated.user.phone,
+          dishName: updated.dishName,
+          reason: updated.adminNote,
+          locale: updated.user.locale,
+        });
+      } catch (err) {
+        console.error("[social-orders] rejection notification failed:", err);
+      }
+    }
+
+    return ok(updated);
   });
 }
 

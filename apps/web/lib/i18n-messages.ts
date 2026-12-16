@@ -19,7 +19,7 @@ export const UI_MESSAGES = {
   languageSw: { en: "Kiswahili", sw: "Kiswahili" },
 
   // ── Landing hero ──
-  heroBadge: { en: "Free delivery on membership orders", sw: "Uwasilishaji bure kwa oda za uanachama" },
+  heroBadge: { en: "Save up to 5% with membership", sw: "Okoa hadi 5% kwa uanachama" },
   heroTitle: { en: "Food & groceries that deliver", sw: "Chakula na grocery zinazokuletea" },
   heroTitleAccent: { en: "happiness, fast!", sw: "furaha, haraka!" },
   heroSub: {
@@ -65,7 +65,7 @@ export const UI_MESSAGES = {
   how2Title: { en: "Order", sw: "Oda" },
   how2Text: { en: "Add to cart on web or chat with us on WhatsApp. Set your delivery address.", sw: "Ongeza cart kwenye web au chat WhatsApp. Weka anwani ya utoaji." },
   how3Title: { en: "Pay", sw: "Lipa" },
-  how3Text: { en: "Pay securely via Lipa Namba. Membership orders get upfront billing & discounts.", sw: "Lipa kwa Lipa Namba. Uanachama unalipa mbele na punguzo." },
+  how3Text: { en: "Approve the mobile-money push on your phone with your PIN. Membership orders get upfront billing & discounts.", sw: "Idhinisha ombi la malipo la mobile money kwenye simu yako kwa PIN yako. Uanachama unalipa mbele na punguzo." },
   how4Title: { en: "Enjoy", sw: "Furahia" },
   how4Text: { en: "Track your order. Hot meals & fresh groceries delivered to your door.", sw: "Fuatilia oda. Chakula moto na grocery fresh hadi mlangoni." },
 
@@ -93,8 +93,8 @@ export const UI_MESSAGES = {
   },
   privacyS1Title: { en: "Information we collect", sw: "Taarifa tunazokusanya" },
   privacyS1Body: {
-    en: "We collect your name, phone number, delivery address, order details, and payment references (e.g. Lipa Namba transaction IDs). If you register on the web, we also store a password (encrypted). WhatsApp orders are linked to your phone number.",
-    sw: "Tunakusanya jina, namba ya simu, anwani ya utoaji, maelezo ya oda, na reference za malipo (mf. namba za Lipa Namba). Ukijisajili kwenye web, tunahifadhi nywila (imefichwa). Oda za WhatsApp zinahusishwa na namba yako ya simu.",
+    en: "We collect your name, phone number, delivery address, order details, and payment references (e.g. mobile-money transaction IDs). If you register on the web, we also store a password (encrypted). WhatsApp orders are linked to your phone number.",
+    sw: "Tunakusanya jina, namba ya simu, anwani ya utoaji, maelezo ya oda, na reference za malipo (mf. namba za muamala wa mobile money). Ukijisajili kwenye web, tunahifadhi nywila (imefichwa). Oda za WhatsApp zinahusishwa na namba yako ya simu.",
   },
   privacyS2Title: { en: "How we use your data", sw: "Jinsi tunavyotumia data" },
   privacyS2Body: {
@@ -232,7 +232,7 @@ export const UI_MESSAGES = {
   quickWhatsapp: { en: "WhatsApp", sw: "WhatsApp" },
   quickWhatsappSub: { en: "Open bot chat — order in one tap", sw: "Fungua bot — oda kwa haraka" },
   quickSupport: { en: "Support", sw: "Msaada" },
-  quickSupportSub: { en: "Help & Lipa Namba", sw: "Msaada & Lipa Namba" },
+  quickSupportSub: { en: "Help & payments", sw: "Msaada & malipo" },
   quickProfile: { en: "Profile", sw: "Wasifu" },
   quickProfileSub: { en: "Name, email, language", sw: "Jina, barua pepe, lugha" },
   navOverview: { en: "Overview", sw: "Muhtasari" },
@@ -299,8 +299,8 @@ export const UI_MESSAGES = {
     sw: "Bidhaa {n} kati ya {min} tofauti",
   },
   membershipMinProductsRequired: {
-    en: "Membership needs at least {min} different products (punguzo na usafiri bure). With fewer items, shop on-demand instead — no membership discount.",
-    sw: "Uanachama unahitaji angalau bidhaa {min} tofauti (punguzo na usafiri). Kama huna hivyo, nunua kwa oda ya kawaida — bila punguzo la uanachama.",
+    en: "Membership needs at least {min} different products for the discount. With fewer items, shop on-demand instead — no membership discount.",
+    sw: "Uanachama unahitaji angalau bidhaa {min} tofauti kupata punguzo. Kama huna hivyo, nunua kwa oda ya kawaida — bila punguzo la uanachama.",
   },
   membershipShopOnDemand: { en: "Shop on-demand instead", sw: "Nunua kwa oda ya kawaida" },
   monthDayLabel: { en: "Day of month (1–28)", sw: "Siku ya mwezi (1–28)" },
@@ -332,6 +332,37 @@ export const UI_MESSAGES = {
   addBasketItem: { en: "Add product", sw: "Ongeza bidhaa" },
   removeBasketItem: { en: "Remove line", sw: "Ondoa mstari" },
   basketUpdated: { en: "Basket updated.", sw: "Kikapu kimesasishwa." },
+  basketSearchPlaceholder: {
+    en: "Search products in basket…",
+    sw: "Tafuta bidhaa kwenye kikapu…",
+  },
+  basketSearchLabel: { en: "Search basket products", sw: "Tafuta bidhaa za kikapu" },
+  basketNoProductsMatch: {
+    en: "No products match your search.",
+    sw: "Hakuna bidhaa inayolingana na utafutaji wako.",
+  },
+  basketSelectProduct: { en: "Select a product…", sw: "Chagua bidhaa…" },
+  payNextDeliveryConstantly: {
+    en: "Pay for next delivery (constantly)",
+    sw: "Lipa delivery ijayo (kila mara)",
+  },
+  changeProductsThenPay: {
+    en: "Change or add products in your package then pay",
+    sw: "Badilisha au ongeza bidhaa kwenye kifurushi chako kisha lipa",
+  },
+  nextCyclePrompt: {
+    en: "Would you like to change your products for the next delivery?",
+    sw: "Je, ungependa kubadilisha bidhaa zako kwa delivery ijayo?",
+  },
+  basketSavedPayPrompt: {
+    en: "Basket saved. Pay for your next delivery now?",
+    sw: "Kikapu kimehifadhiwa. Lipa delivery ijayo sasa?",
+  },
+  payNextLater: { en: "Pay later", sw: "Lipa baadaye" },
+  nextDeliveryAlreadyPaid: {
+    en: "Next delivery is already paid.",
+    sw: "Delivery ijayo tayari imelipwa.",
+  },
   changePackage: { en: "Change package", sw: "Badilisha kifurushi" },
   switchPackageConfirm: {
     en: "Cancel this subscription and start enrollment for the new package?",
@@ -415,11 +446,35 @@ export const UI_MESSAGES = {
     en: "Pick an order window, add to cart, complete checkout.",
     sw: "Chagua dirisha la order, ongeza kwenye cart, maliza checkout.",
   },
+  menuSearchPlaceholder: { en: "Search dishes…", sw: "Tafuta chakula…" },
+  menuSearchLabel: { en: "Search dishes", sw: "Tafuta chakula" },
+  menuSearchClear: { en: "Clear search", sw: "Futa utafutaji" },
+  menuSearchNoMatch: {
+    en: "No dishes match your search in this window.",
+    sw: "Hakuna chakula kinacholingana na utafutaji wako kwenye dirisha hili.",
+  },
+  menuSearchTryOther: { en: "Try another window or search all windows.", sw: "Jaribu dirisha lingine au tafuta kwenye dirisha zote." },
+  menuSearchAllTitle: { en: "Search all meal windows", sw: "Tafuta kwenye dirisha zote za chakula" },
+  menuSearchAllSub: {
+    en: "Find a dish across breakfast, lunch and dinner.",
+    sw: "Tafuta chakula kwenye asubuhi, mchana na usiku.",
+  },
+  menuSearchAcrossPlaceholder: {
+    en: "Search all dishes (breakfast, lunch, dinner)…",
+    sw: "Tafuta vyakula vyote (asubuhi, mchana, usiku)…",
+  },
+  menuSearchResultsCount: { en: "{n} dish(es) found", sw: "Vyakula {n} vimepatikana" },
+  menuSearchNoResults: {
+    en: "No dishes match your search across any window.",
+    sw: "Hakuna chakula kinacholingana na utafutaji wako kwenye dirisha lolote.",
+  },
+  menuSearchOpenWindow: { en: "Open in menu", sw: "Fungua kwenye menyu" },
+  menuSearchLoading: { en: "Searching menu…", sw: "Inatafuta kwenye menyu…" },
   noItemsForSlot: { en: "No dishes for this window yet.", sw: "Hakuna vyakula kwa dirisha hili kwa sasa." },
   checkoutSlotLabel: { en: "Meal window", sw: "Dirisha la chakula" },
   restHubSub: {
-    en: "Breakfast, lunch & dinner — real menu, cart, and Lipa Namba payment.",
-    sw: "Chakula cha asubuhi, mchana na jioni — menyu halisi, cart, na malipo kwa Lipa Namba.",
+    en: "Breakfast, lunch & dinner — real menu, cart, and mobile-money payment.",
+    sw: "Chakula cha asubuhi, mchana na jioni — menyu halisi, cart, na malipo kwa mobile money.",
   },
   startOrdering: { en: "Start ordering", sw: "Anza ku-order" },
   customOrderCtaTitle: {
@@ -487,6 +542,11 @@ export const UI_MESSAGES = {
     sw: "Bado hujatuma ombi la Special Orders. Tuma ombi tukutumie bei.",
   },
   customOrderQuotedPrice: { en: "Quoted price", sw: "Bei uliyotumiwa" },
+  customOrderRejectReason: { en: "Reason", sw: "Sababu" },
+  quoteBreakdownItems: { en: "Items", sw: "Bidhaa" },
+  quoteBreakdownSurcharge: { en: "Surcharge", sw: "Ziada" },
+  quoteBreakdownDelivery: { en: "Delivery", sw: "Usafiri" },
+  quoteBreakdownTotal: { en: "Total", sw: "Jumla" },
   customOrderStatusPending: { en: "Awaiting price", sw: "Inasubiri bei" },
   customOrderStatusQuoted: { en: "Quoted — pay to start cooking", sw: "Bei imetumwa — lipa ili kuanza kupika" },
   customOrderStatusAwaitingPayConfirm: {
@@ -568,8 +628,42 @@ export const UI_MESSAGES = {
     en: "No packages available right now. You can still request a custom quote below.",
     sw: "Hakuna vifurushi kwa sasa. Bado unaweza kuomba nukuu hapa chini.",
   },
-  cateringPayNow: { en: "Pay now", sw: "Lipa sasa" },
-  cateringCancelRequest: { en: "Cancel request", sw: "Futa ombi" },
+  cateringPayNow: { en: "Pay", sw: "Lipa" },
+  cateringCancelRequest: { en: "Cancel request", sw: "Ghairi ombi" },
+  cateringAskBeforePay: { en: "Ask anything before pay", sw: "Uliza swali kabla ya kulipa" },
+  cateringAskQuestionLabel: { en: "Your question", sw: "Swali lako" },
+  cateringAskQuestionPlaceholder: {
+    en: "Ask anything about your quote before paying…",
+    sw: "Uliza chochote kuhusu nukuu yako kabla ya kulipa…",
+  },
+  cateringAskSubmit: { en: "Send question", sw: "Tuma swali" },
+  cateringAskSending: { en: "Sending…", sw: "Inatuma…" },
+  cateringAskError: { en: "Type your question first.", sw: "Andika swali lako kwanza." },
+  cateringQuestionSent: {
+    en: "Question sent — we'll reply here and on WhatsApp.",
+    sw: "Swali limetumwa — tutajibu hapa na kwa WhatsApp.",
+  },
+  cateringYourQuestion: { en: "Your question", sw: "Swali lako" },
+  cateringTeamReply: { en: "Monana reply", sw: "Jibu la Monana" },
+  cateringQuestionAwaitingReply: {
+    en: "Awaiting reply from our team.",
+    sw: "Inasubiri jibu kutoka kwa timu yetu.",
+  },
+  cateringCancelReasonInput: { en: "Reason for cancelling", sw: "Sababu ya kufuta" },
+  cateringCancelReasonPlaceholder: {
+    en: "Tell us why you're cancelling (required)",
+    sw: "Tuambie kwa nini unafuta ombi (lazima)",
+  },
+  cateringCancelReasonRequired: {
+    en: "Enter a reason before cancelling.",
+    sw: "Weka sababu kabla ya kufuta ombi.",
+  },
+  cateringCancelSubmit: { en: "Confirm cancellation", sw: "Thibitisha kufuta" },
+  cateringCancelClose: { en: "Close", sw: "Funga" },
+  cateringRejectReason: { en: "Reason", sw: "Sababu" },
+  cateringCancelReason: { en: "Cancellation reason", sw: "Sababu ya kufuta" },
+  cateringStatusRejected: { en: "Rejected", sw: "Imekataliwa" },
+  cateringStatusCancelled: { en: "Cancelled", sw: "Imefutwa" },
   cateringKindPackage: { en: "Package", sw: "Kifurushi" },
   cateringKindQuote: { en: "Custom quote", sw: "Nukuu maalum" },
   cateringStatusQuoted: { en: "Awaiting payment", sw: "Inasubiri malipo" },
@@ -600,8 +694,8 @@ export const UI_MESSAGES = {
   // ── Grocery ──
   groceryHubTitle: { en: "Grocery shop", sw: "Duka la grocery" },
   groceryHubSub: {
-    en: "Home essentials and weekly/monthly packages — cart, checkout, and Lipa Namba payment.",
-    sw: "Bidhaa za nyumbani na vifurushi vya wiki/mwezi — cart, checkout, na malipo kwa Lipa Namba.",
+    en: "Home essentials and weekly/monthly packages — cart, checkout, and mobile-money payment.",
+    sw: "Bidhaa za nyumbani na vifurushi vya wiki/mwezi — cart, checkout, na malipo kwa mobile money.",
   },
   openShop: { en: "Open shop", sw: "Fungua duka" },
   storeToday: { en: "Shop today", sw: "Duka leo" },
@@ -625,8 +719,26 @@ export const UI_MESSAGES = {
   joinLogin: { en: "Join / Login", sw: "Jiunge / Login" },
   itemsInPackage: { en: "items inside", sw: "bidhaa ndani" },
   discount: { en: "Discount", sw: "Punguzo" },
-  freeDelivery: { en: "✓ Free delivery", sw: "✓ Uwasilishaji bure" },
   deliveriesPerMonth: { en: "deliveries / month", sw: "utoaji / mwezi" },
+  buyPackageOnce: { en: "Buy package (one-off)", sw: "Nunua kifurushi (mara moja)" },
+  buyPackageTitle: { en: "Buy package — one-off", sw: "Nunua kifurushi — mara moja" },
+  buyPackageSub: {
+    en: "No subscription needed — pick your delivery day and we'll bring this package once.",
+    sw: "Hakuna usajili — chagua siku ya kupelekewa na tutaleta kifurushi hiki mara moja.",
+  },
+  buyPackageBack: { en: "Back to packages", sw: "Rudi kwa vifurushi" },
+  packageOneOffBadge: { en: "One-off", sw: "Mara moja" },
+  packageOriginalPrice: { en: "Original price", sw: "Bei ya awali" },
+  packageYouSave: { en: "You save", sw: "Unaokoa" },
+  shareButton: { en: "Share", sw: "Shiriki" },
+  sharePackageLead: {
+    en: "Check out this package from Monana Market:",
+    sw: "Angalia kifurushi hiki kutoka Monana Market:",
+  },
+  shareCheckoutMessage: {
+    en: "Order fresh groceries, restaurant meals and gift packages at Monana:",
+    sw: "Agiza grocery fresh, chakula na vifurushi vya zawadi kwenye Monana:",
+  },
 
   // ── Grocery shop: search, filters, pagination ──
   shopSearchPlaceholder: { en: "Search products…", sw: "Tafuta bidhaa…" },
@@ -716,80 +828,28 @@ export const UI_MESSAGES = {
     sw: "Ongeza {amount} zaidi kupata usafiri bure",
   },
   orderTotal: { en: "Total to pay", sw: "Jumla ya kulipa" },
+  giftTitle: { en: "Send as gift (Zawadi)", sw: "Tuma kama zawadi (Zawadi)" },
+  giftSub: {
+    en: "Optional — tell our team this order is a gift for someone else.",
+    sw: "Si lazima — ijulishe timu yetu kuwa oda hii ni zawadi kwa mtu mwingine.",
+  },
+  giftRecipientName: { en: "Recipient name", sw: "Jina la mpokeaji" },
+  giftRecipientNamePlaceholder: { en: "e.g. Amina Juma", sw: "mf. Amina Juma" },
+  giftRecipientPhone: { en: "Recipient phone", sw: "Simu ya mpokeaji" },
+  giftRecipientPhonePlaceholder: { en: "e.g. 0712 345 678", sw: "mf. 0712 345 678" },
   orderCreated: { en: "Order created!", sw: "Oda imeundwa!" },
   checkoutCreated: {
     en: "Almost there — complete payment to place your order.",
     sw: "Karibu — maliza malipo ili oda iingie mfumoni.",
   },
-  checkoutPayLaterCreated: {
-    en: "Order placed! Pay when you receive your delivery.",
-    sw: "Oda imewekwa! Utalipa ukifika mzigo.",
-  },
-  paymentTimingTitle: { en: "How would you like to pay?", sw: "Ungependa kulipiaje?" },
+  paymentTimingTitle: { en: "Payment", sw: "Malipo" },
   paymentTimingNow: {
-    en: "Pay now (Lipa Namba before delivery)",
-    sw: "Lipa sasa (Lipa Namba kabla ya mzigo)",
+    en: "Pay now (mobile money before delivery)",
+    sw: "Lipa sasa (mobile money kabla ya mzigo)",
   },
   paymentTimingNowRecommended: { en: "Recommended", sw: "Inapendekezwa" },
-  paymentTimingLater: {
-    en: "Pay on delivery (admin approval required)",
-    sw: "Lipa ukifika (inahitaji idhini ya admin)",
-  },
-  payOnDeliveryNote: {
-    en: "Your request goes to admin first. Your order is only submitted after approval. You pay when you receive your delivery.",
-    sw: "Ombi lako litaenda kwa admin kwanza. Oda yako itawasilishwa tu baada ya kuidhinishwa. Utalipa ukifika mzigo.",
-  },
-  checkoutPayLaterRequestSent: {
-    en: "Request sent! We will notify you when admin approves your order.",
-    sw: "Ombi limetumwa! Tutakujulisha admin akikubali oda yako.",
-  },
-  sendPayLaterRequest: { en: "Send request to admin", sw: "Tuma ombi kwa admin" },
-  orderAwaitingApproval: {
-    en: "Awaiting admin approval",
-    sw: "Inasubiri idhini ya admin",
-  },
-  orderApprovedPayLater: {
-    en: "Approved — your order is being prepared. Pay when you receive your delivery.",
-    sw: "Imekubaliwa — oda yako inaandaliwa. Utalipa ukifika mzigo.",
-  },
-  orderRejectedPayLater: {
-    en: "Your pay-on-delivery request was not approved.",
-    sw: "Ombi lako la kulipia ukifika halikukubaliwa.",
-  },
-  orderRejectedPayLaterHint: {
-    en: "You can pay now with Lipa Namba or cancel this order. You cannot request pay-on-delivery again for this order.",
-    sw: "Unaweza kulipa sasa kwa Lipa Namba au kufuta oda hii. Huwezi kuomba kulipia baadaye tena kwa oda hii.",
-  },
-  orderRejectedPayLaterAction: {
-    en: "Pay now or cancel order",
-    sw: "Lipa sasa au futa oda",
-  },
   cancelOrder: { en: "Cancel order", sw: "Futa oda" },
   cancellingOrder: { en: "Cancelling…", sw: "Inafuta…" },
-  cancelRejectedOrderConfirm: {
-    en: "Cancel this order? This cannot be undone.",
-    sw: "Futa oda hii? Hatua hii haiwezi kutenduliwa.",
-  },
-  payOnDeliveryWaitTitle: {
-    en: "Pay when your order arrives",
-    sw: "Lipa ukifika mzigo",
-  },
-  payOnDeliveryWaitHint: {
-    en: "You chose pay on delivery. You can pay once your order is on the way or delivered.",
-    sw: "Umechagua kulipia baadae. Utaweza kulipa oda inapokuwa njiani au imefika.",
-  },
-  trackOrderStatus: { en: "Track order status", sw: "Fuatilia hali ya oda" },
-  paymentOnDelivery: { en: "Pay on delivery", sw: "Lipa ukifika mzigo" },
-  requestPaymentTitle: { en: "Request payment approval", sw: "Omba uthibitisho wa malipo" },
-  requestPaymentHint: {
-    en: "Submit your M-Pesa / Lipa Namba reference after paying. Admin will approve your order.",
-    sw: "Tuma reference ya M-Pesa / Lipa Namba baada ya kulipa. Admin ataidhinisha oda yako.",
-  },
-  orderNotSubmitted: { en: "Awaiting admin approval", sw: "Inasubiri idhini ya admin" },
-  paymentAwaitingAdmin: {
-    en: "Payment submitted — waiting for admin approval",
-    sw: "Malipo yametumwa — inasubiri uthibitisho wa admin",
-  },
   orderFailed: { en: "Failed to place order", sw: "Imeshindwa kuweka oda" },
   checkoutAddressHint: { en: "Where we deliver your order", sw: "Taarifa za mahali bidhaa zitafikishwa" },
 
@@ -830,8 +890,8 @@ export const UI_MESSAGES = {
   supportEyebrow: { en: "Support", sw: "Msaada" },
   supportTitle: { en: "Help Center", sw: "Kituo cha Msaada" },
   supportSub: {
-    en: "Questions, payments, and contact — we're here via WhatsApp and Lipa Namba.",
-    sw: "Maswali, malipo, na mawasiliano — tuko hapa kupitia WhatsApp na Lipa Namba.",
+    en: "Questions, payments, and contact — we're here via WhatsApp.",
+    sw: "Maswali, malipo, na mawasiliano — tuko hapa kupitia WhatsApp.",
   },
   faq1q: { en: "How do I place an order?", sw: "Ninawezaje kuweka oda?" },
   faq1a: {
@@ -840,8 +900,8 @@ export const UI_MESSAGES = {
   },
   faq2q: { en: "How do I pay?", sw: "Ninalipaje?" },
   faq2a: {
-    en: "We use Lipa Namba (manual payment). After ordering you'll get instructions — pay then submit your reference. Catering and Special Orders must be paid before they are confirmed (no cash on delivery).",
-    sw: "Tunatumia Lipa Namba. Baada ya oda utapata maelekezo — lipa kisha tuma reference. Catering na Special Orders zinathibitishwa baada tu ya malipo (hakuna Cash on Delivery).",
+    en: "Place your order and you'll get a mobile-money payment request (USSD push) on your phone — enter your PIN to approve it. If the push is unavailable, we'll give you manual payment instructions (account name: LOCKWOOD). Catering and Special Orders must be paid before they are confirmed (no cash on delivery).",
+    sw: "Weka oda, kisha utapokea ombi la malipo la mobile money (USSD push) kwenye simu yako — ingiza PIN yako kuliidhinisha. Kama push haipatikani, tutakupa maelekezo ya kulipa kwa njia ya kawaida (jina la akaunti: LOCKWOOD). Catering na Special Orders zinathibitishwa baada tu ya malipo (hakuna Cash on Delivery).",
   },
   faq3q: { en: "What is a restaurant order window?", sw: "Dirisha la restaurant ni nini?" },
   faq3a: {
@@ -855,8 +915,8 @@ export const UI_MESSAGES = {
   },
   faq5q: { en: "How does Catering work?", sw: "Catering inafanyaje kazi?" },
   faq5a: {
-    en: "Go to Catering → pick a per-person package (total = price × guests) or send a custom quote for your event. Plan at least 48 hours ahead. We send a price for custom requests; you must pay with Lipa Namba before the order is confirmed. Track requests under My catering.",
-    sw: "Nenda Catering → chagua kifurushi (jumla = bei × idadi ya watu) au tuma ombi la nukuu kwa shughuli yako. Panga angalau masaa 48 kabla. Kwa nukuu maalum tutakutumia bei; lazima ulipe kwa Lipa Namba kabla oda haijathibitishwa. Fuatilia maombi kwenye Catering zangu.",
+    en: "Go to Catering → pick a per-person package (total = price × guests) or send a custom quote for your event. Plan at least 48 hours ahead. We send a price for custom requests; you must pay before the order is confirmed — approve the mobile-money push on your phone or use the manual instructions we send you. Track requests under My catering.",
+    sw: "Nenda Catering → chagua kifurushi (jumla = bei × idadi ya watu) au tuma ombi la nukuu kwa shughuli yako. Panga angalau masaa 48 kabla. Kwa nukuu maalum tutakutumia bei; lazima ulipe kabla oda haijathibitishwa — idhinisha ombi la malipo la mobile money kwenye simu yako au tumia maelekezo ya kulipa tutakayokutumia. Fuatilia maombi kwenye Catering zangu.",
   },
   faq6q: { en: "What are Special Orders?", sw: "Special Orders ni nini?" },
   faq6a: {
@@ -874,6 +934,61 @@ export const UI_MESSAGES = {
   },
   supportCateringCta: { en: "Open Catering", sw: "Fungua Catering" },
   supportCateringMy: { en: "My catering requests", sw: "Maombi yangu ya catering" },
+  supportPayTitle: { en: "How to pay", sw: "Jinsi ya kulipa" },
+  supportPayPush: {
+    en: "Place your order — you'll get a mobile-money payment request (USSD push) on your phone. Enter your PIN to approve it.",
+    sw: "Weka oda — utapokea ombi la malipo la mobile money (USSD push) kwenye simu yako. Ingiza PIN yako kuliidhinisha.",
+  },
+  supportPayManual: {
+    en: "If the payment request doesn't arrive, we'll send you manual payment instructions (account name: {name}).",
+    sw: "Kama ombi la malipo halifiki, tutakutumia maelekezo ya kulipa kwa njia ya kawaida (jina la akaunti: {name}).",
+  },
+  supportPayFallback: { en: "Manual payment account", sw: "Akaunti ya kulipa kwa mkono" },
+
+  // ── Customer message to Monana team ──
+  supportMessageTitle: { en: "Message Monana Team", sw: "Ujumbe kwa Monana Team" },
+  supportMessageSub: {
+    en: "Send us any request, question, or feedback. We will reply here and on WhatsApp.",
+    sw: "Tutumie ombi, swali, au maoni yoyote. Tutakujibu hapa na kwa WhatsApp.",
+  },
+  supportMessageName: { en: "Your name", sw: "Jina lako" },
+  supportMessageNamePlaceholder: { en: "e.g. Amina Juma", sw: "mf. Amina Juma" },
+  supportMessagePhone: { en: "Phone number", sw: "Namba ya simu" },
+  supportMessagePhonePlaceholder: { en: "e.g. 0712 345 678", sw: "mf. 0712 345 678" },
+  supportMessagePhoneNote: {
+    en: "Auto-filled from your account. Guests enter a phone to receive replies.",
+    sw: "Imajazwa kutoka akaunti yako. Wageni waweke namba kupokea majibu.",
+  },
+  supportMessageLabel: { en: "Your message", sw: "Ujumbe wako" },
+  supportMessagePlaceholder: {
+    en: "Tell us what you need — order issue, quote, feedback…",
+    sw: "Tuambie unahitaji nini — tatizo la oda, nukuu, maoni…",
+  },
+  supportMessageSend: { en: "Send message", sw: "Tuma ujumbe" },
+  supportMessageSending: { en: "Sending…", sw: "Inatuma…" },
+  supportMessageSent: {
+    en: "Message sent! We will reply here and on WhatsApp.",
+    sw: "Ujumbe umetumwa! Tutakujibu hapa na kwa WhatsApp.",
+  },
+  supportMessageRequired: {
+    en: "Please enter your name and message.",
+    sw: "Tafadhali weka jina lako na ujumbe.",
+  },
+  supportMessagePhoneRequired: {
+    en: "Phone number is required.",
+    sw: "Namba ya simu ni lazima.",
+  },
+  supportMessageMyTitle: { en: "My messages", sw: "Ujumbe wangu" },
+  supportMessageMySub: {
+    en: "Track messages you sent and replies from Monana team.",
+    sw: "Fuatilia ujumbe uliotuma na majibu kutoka kwa timu ya Monana.",
+  },
+  supportMessageEmpty: { en: "No messages yet.", sw: "Hakuna ujumbe bado." },
+  supportMessageReplyLabel: { en: "Monana team reply", sw: "Jibu la timu ya Monana" },
+  supportMessageStatusOpen: { en: "Open", sw: "Wazi" },
+  supportMessageStatusAnswered: { en: "Answered", sw: "Umejibiwa" },
+  supportMessageCheck: { en: "Check replies", sw: "Angalia majibu" },
+  supportMessageLoading: { en: "Loading messages…", sw: "Inapakia ujumbe…" },
 
   // ── Checkout extras ──
   optional: { en: "(optional)", sw: "(si lazima)" },
@@ -887,8 +1002,8 @@ export const UI_MESSAGES = {
   },
   youPay: { en: "You pay", sw: "Utalipa" },
   paymentAfterConfirm: {
-    en: "Payment after order confirmation (Lipa Namba / cash).",
-    sw: "Malipo baada ya uthibitisho wa oda (Lipa Namba / pesa taslimu).",
+    en: "Pay now with mobile money before delivery. No pay on delivery.",
+    sw: "Lipa sasa kwa mobile money kabla ya mzigo. Hakuna kulipia ukifika.",
   },
   submittingOrder: { en: "Submitting order…", sw: "Inatuma oda…" },
   orderSubmitted: { en: "Success ✓", sw: "Imefanikiwa ✓" },
@@ -903,8 +1018,9 @@ export const UI_MESSAGES = {
   cannotChange: { en: "Cannot be changed", sw: "Haiwezi kubadilishwa" },
 
   // ── Payment page ──
-  payTitle: { en: "Pay with Lipa Namba", sw: "Lipa kwa Lipa Namba" },
+  payTitle: { en: "Manual payment", sw: "Malipo ya mkono" },
   payMobileTitle: { en: "Pay with mobile money", sw: "Lipa kwa mobile money" },
+  payNumberLabel: { en: "Payment number", sw: "Namba ya malipo" },
   payPhoneTitle: { en: "Confirm your payment number", sw: "Thibitisha namba ya malipo" },
   payPhoneSub: {
     en: "We'll send a payment request (USSD push) to this number. Enter your mobile-money PIN on your phone to confirm.",
@@ -953,7 +1069,7 @@ export const UI_MESSAGES = {
   scanHint: { en: "Open M-Pesa / bank → Pay by number → scan", sw: "Fungua M-Pesa / benki → Lipa kwa namba → skani" },
   lipaName: { en: "Name", sw: "Jina" },
   amount: { en: "Amount", sw: "Kiasi" },
-  copyLipaNumber: { en: "Copy Lipa Namba number", sw: "Nakili namba ya Lipa Namba" },
+  copyLipaNumber: { en: "Copy payment number", sw: "Nakili namba ya malipo" },
   afterPayHint: {
     en: "Once paid, enter your transaction reference (from SMS or M-Pesa) — like on WhatsApp: nimelipa ABC123",
     sw: "Ukishalipa, andika reference ya muamala (namba uliyopokea kwenye SMS au ujumbe wa M-Pesa) — kama kwenye WhatsApp: nimelipa ABC123",
@@ -1070,7 +1186,6 @@ export const UI_MESSAGES = {
   tagOnDemand: { en: "On-demand", sw: "Papo kwa papo" },
   tagWeeklyBasket: { en: "Weekly basket", sw: "Kikapu cha wiki" },
   tagSave5Pct: { en: "Save 5%", sw: "Okoa 5%" },
-  tagFreeDelivery: { en: "Free delivery", sw: "Uwasilishaji bure" },
   tickerAria: { en: "Restaurant order windows status", sw: "Hali ya dirisha za order za restaurant" },
 
   // ── Bot showcase section ──
@@ -1091,8 +1206,8 @@ export const UI_MESSAGES = {
   },
   botFeatOrderTitle: { en: "Order & pay", sw: "Oda & malipo" },
   botFeatOrderText: {
-    en: "Place orders, pay via Lipa Namba, confirm — all in chat.",
-    sw: "Weka oda, lipa kwa Lipa Namba, thibitisha kwa chat.",
+    en: "Place orders, approve the mobile-money push on your phone — all in chat.",
+    sw: "Weka oda, idhinisha ombi la malipo kwenye simu yako — yote kwa chat.",
   },
   botFeatMemberTitle: { en: "Membership", sw: "Usajili & kikapu" },
   botFeatMemberText: {
@@ -1113,8 +1228,12 @@ export const UI_MESSAGES = {
   waDone: { en: "done", sw: "done" },
   waOrderLine: { en: "Grocery · On-demand", sw: "Grocery · Papo kwa papo" },
   waSampleAddress: { en: "📍 Sinza, Dar es Salaam", sw: "📍 Sinza, Dar es Salaam" },
-  waAfterPay: { en: "After paying: *paid <reference>*", sw: "Baada ya kulipa: *paid <reference>*" },
-  waPaidSample: { en: "paid MNA-REF123", sw: "paid MNA-REF123" },
+  waPayPushTitle: { en: "📲 Payment request sent", sw: "📲 Ombi la malipo limetumwa" },
+  waPayPushBody: {
+    en: "Check your phone — enter your mobile-money PIN to approve. I'll confirm here automatically.",
+    sw: "Angalia simu yako — ingiza PIN ya mobile money kuthibitisha. Nitathibitisha hapa kiotomatiki.",
+  },
+  waPushApproved: { en: "✅ Approved with my PIN", sw: "✅ Nimeidhinisha kwa PIN" },
   waPayThanks: {
     en: "✅ Thank you! We received your payment details. We'll confirm shortly.",
     sw: "✅ Asante! Tumepokea taarifa za malipo. Tutathibitisha hivi karibuni.",

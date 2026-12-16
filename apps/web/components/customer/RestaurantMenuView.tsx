@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiGet } from "../../lib/admin-api";
 import { HotProductsRail } from "./HotProductsRail";
 import { CustomOrderCta } from "./CustomOrderCta";
@@ -50,6 +50,14 @@ export function RestaurantMenuView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [added, setAdded] = useState<string | null>(null);
+  const [rawQuery, setRawQuery] = useState("");
+  const [query, setQuery] = useState("");
+  const urlQueryApplied = useRef(false);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setQuery(rawQuery.trim().toLowerCase()), 180);
+    return () => window.clearTimeout(id);
+  }, [rawQuery]);
 
   const loadMenu = useCallback(async (slot: MealSlot) => {
     setLoading(true);
@@ -74,8 +82,19 @@ export function RestaurantMenuView() {
         ]);
         setSlots(ticker.slots);
         if (hotData.enabled) setHot(hotData.items);
+        const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        if (search && !urlQueryApplied.current) {
+          const q = search.get("q");
+          if (q) setRawQuery(q);
+          urlQueryApplied.current = true;
+        }
+        const requestedRaw = search?.get("slot");
+        const requestedSlot: MealSlot | null =
+          requestedRaw === "BREAKFAST" || requestedRaw === "LUNCH" || requestedRaw === "DINNER"
+            ? requestedRaw
+            : null;
         const open = ticker.slots.find((s) => s.status === "OPEN");
-        const slot = open?.slot ?? "LUNCH";
+        const slot = requestedSlot ?? open?.slot ?? "LUNCH";
         setActiveSlot(slot);
         await loadMenu(slot);
       } catch (err) {
@@ -110,6 +129,15 @@ export function RestaurantMenuView() {
   }
 
   const activeMeta = slots.find((s) => s.slot === activeSlot);
+
+  const filteredItems = useMemo(() => {
+    if (!query) return items;
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        (item.description ?? "").toLowerCase().includes(query)
+    );
+  }, [items, query]);
 
   return (
     <div className="store-page">
@@ -188,6 +216,34 @@ export function RestaurantMenuView() {
         />
       ) : null}
 
+      <div className="store-dish-search store-dish-search--inline">
+        <div className="shop-search">
+          <svg className="shop-search__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+            <path d="M20 20L16.5 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <input
+            type="search"
+            value={rawQuery}
+            onChange={(e) => setRawQuery(e.target.value)}
+            placeholder={t("menuSearchPlaceholder")}
+            aria-label={t("menuSearchLabel")}
+            autoComplete="off"
+            data-testid="menu-search"
+          />
+          {rawQuery ? (
+            <button
+              type="button"
+              className="shop-search__clear"
+              onClick={() => setRawQuery("")}
+              aria-label={t("menuSearchClear")}
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+      </div>
+
       {error ? <p className="auth-form__error">{error}</p> : null}
 
       {loading ? (
@@ -200,9 +256,22 @@ export function RestaurantMenuView() {
           <span aria-hidden>🍽️</span>
           <p>{tr(locale, "noItemsForSlot")}</p>
         </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="account-empty" data-testid="menu-search-empty">
+          <span aria-hidden>🔍</span>
+          <p>{t("menuSearchNoMatch")}</p>
+          <p className="store-page__hint">{t("menuSearchTryOther")}</p>
+          <button
+            type="button"
+            className="landing-btn landing-btn--ghost"
+            onClick={() => setRawQuery("")}
+          >
+            {t("menuSearchClear")}
+          </button>
+        </div>
       ) : (
         <div className="store-grid">
-          {items.map((item) => (
+          {filteredItems.map((item) => (
             <article key={item.id} className="store-card">
               {item.imageUrl ? (
                 <div className="store-card__media">

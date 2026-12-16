@@ -6,7 +6,7 @@ import {
   matchPauseWeeks,
   matchesKeyword,
 } from "@monana/i18n";
-import { parseCustomerPaymentReference } from "@monana/utils";
+import { normalizeTanzaniaPhone, parseCustomerPaymentReference } from "@monana/utils";
 import {
   moduleLabel,
   formatPricePerUnit,
@@ -15,7 +15,6 @@ import {
   frequencyLabel,
   localeDateString,
   localeDateTimeString,
-  canPayOnDeliveryOrder,
   countDistinctBasketProducts,
   MIN_GROCERY_MEMBERSHIP_DISTINCT_PRODUCTS,
 } from "@monana/utils";
@@ -42,10 +41,47 @@ import {
   formatSlotClosedMessage,
   formatSlotPickerLines,
 } from "./restaurant.handler";
-import { sendPaymentRequest, finishPaymentProof } from "./payment.handler";
+import {
+  sendPaymentRequest,
+  startPaymentWithPayerPhone,
+  finishPaymentProof,
+} from "./payment.handler";
 import { formatTZS, numberedList } from "../utils/formatter";
 
 type Reply = (text: string) => Promise<void>;
+
+const PAYMENT_FLOW_STATES = new Set([
+  "CHOOSING_PAY_PHONE",
+  "ASK_PAY_PHONE",
+  "AWAIT_PAYMENT",
+  "ASK_PAYMENT_REFERENCE",
+]);
+
+/** Customer can resume a stopped payment with these keywords at the main menu. */
+const RESUME_PAYMENT_KEYWORDS = ["lipa", "pay", "lipa tena", "pay now", "lipa sasa"];
+
+/** Keywords that stop the payment flow and return to the main menu. */
+const PAYMENT_EXIT_KEYWORDS = [
+  "0",
+  "cancel",
+  "ghairi",
+  "futa",
+  "stop",
+  "simama",
+  "toka",
+  "exit",
+  "ahsante",
+  "asante",
+  "hapana",
+];
+
+function isPaymentExitKeyword(lower: string): boolean {
+  if (PAYMENT_EXIT_KEYWORDS.includes(lower)) return true;
+  return (
+    matchesKeyword(lower, BOT_KEYWORDS.menu) ||
+    matchesKeyword(lower, BOT_KEYWORDS.home)
+  );
+}
 
 export async function handleMessage(incoming: IncomingMessage, reply: Reply): Promise<void> {
   const { phone, text } = incoming;
@@ -53,7 +89,7 @@ export async function handleMessage(incoming: IncomingMessage, reply: Reply): Pr
   const session = getSession(phone);
   const locale = sessionLocale(phone);
 
-  if (session.state === "AWAIT_PAYMENT" || session.state === "ASK_PAYMENT_REFERENCE") {
+  if (PAYMENT_FLOW_STATES.has(session.state)) {
     return handlePaymentFlowMessage(phone, text, reply);
   }
 
@@ -88,8 +124,22 @@ export async function handleMessage(incoming: IncomingMessage, reply: Reply): Pr
     return handleEditBasketStart(phone, reply);
   }
 
-  if (matchesKeyword(lower, BOT_KEYWORDS.payDelivery)) {
-    return handlePayDeliveryOrder(phone, reply);
+  // B4: a stopped payment can be resumed from the main menu ("lipa").
+  if (
+    session.state === "MENU" &&
+    session.data.payAmount != null &&
+    (session.data.intentId || session.data.orderId) &&
+    matchesKeyword(lower, RESUME_PAYMENT_KEYWORDS)
+  ) {
+    const isIntent = !session.data.orderId && !!session.data.intentId;
+    return sendPaymentRequest(
+      phone,
+      (session.data.intentId ?? session.data.orderId)!,
+      session.data.payAmount,
+      reply,
+      undefined,
+      { isIntent }
+    );
   }
 
   switch (session.state) {
@@ -113,8 +163,6 @@ export async function handleMessage(incoming: IncomingMessage, reply: Reply): Pr
       return handleExtraDetails(phone, text, reply);
     case "ASK_PAYMENT_TIMING":
       return handlePaymentTiming(phone, lower, reply);
-    case "CHOOSING_PAY_ORDER":
-      return handleChoosingPayOrder(phone, lower, reply);
     case "ASK_SUB_ADDRESS":
       return handleSubAddress(phone, text, reply);
     case "CHOOSING_RESTAURANT_HUB":
@@ -156,10 +204,25 @@ function withBack(phone: string, body: string): string {
 }
 
 /**
- * Collect M-Pesa reference after Lipa Namba payment on WhatsApp.
+ * Router for everything while a payment is in progress.
+ * Exit keywords are checked FIRST so the customer can always stop and go back
+ * to the main menu; the order/intent is kept so "lipa" can resume later.
  */
 async function handlePaymentFlowMessage(phone: string, text: string, reply: Reply) {
   const session = getSession(phone);
+  const lower = text.toLowerCase().trim();
+
+  if (isPaymentExitKeyword(lower)) {
+    return cancelPaymentFlow(phone, reply);
+  }
+
+  // B4: which number should pay?
+  if (session.state === "CHOOSING_PAY_PHONE") {
+    return handlePayPhoneChoice(phone, text, reply);
+  }
+  if (session.state === "ASK_PAY_PHONE") {
+    return handlePayPhoneEntry(phone, text, reply);
+  }
 
   if (!session.data.paymentId && !session.data.intentId) {
     patchSession(phone, "MENU", {
@@ -191,6 +254,65 @@ async function handlePaymentFlowMessage(phone: string, text: string, reply: Repl
   return reply(
     msg(phone, session.state === "ASK_PAYMENT_REFERENCE" ? "paymentReferenceInvalid" : "awaitingPayment")
   );
+}
+
+/** Stop the payment flow, keep the order/intent for a later "lipa", show the menu. */
+async function cancelPaymentFlow(phone: string, reply: Reply) {
+  const session = getSession(phone);
+  const locale = sessionLocale(phone);
+  const hadPayment = !!(session.data.orderId || session.data.intentId || session.data.paymentId);
+
+  patchSession(phone, "MENU", {
+    ...session.data,
+    paymentId: undefined,
+    paymentProvider: undefined,
+    payerPhone: undefined,
+    payHeading: undefined,
+  });
+  // orderId / intentId / payAmount stay on the session so "lipa" can resume.
+
+  if (hadPayment) {
+    await reply(botMessage(locale, "paymentCancelled"));
+  } else {
+    await reply(msg(phone, "backHome"));
+  }
+  return showWelcome(phone, reply);
+}
+
+/** Parse a Tanzanian payer number from free text ("0712...", "255712...", with spaces). */
+function parsePayerPhone(text: string): string | null {
+  const digits = normalizeTanzaniaPhone(text);
+  return /^255[67]\d{8}$/.test(digits) ? digits : null;
+}
+
+/** CHOOSING_PAY_PHONE: "1" = this number, "2" = another, or send a number directly. */
+async function handlePayPhoneChoice(phone: string, text: string, reply: Reply) {
+  const session = getSession(phone);
+  const locale = sessionLocale(phone);
+  const lower = text.toLowerCase().trim();
+
+  if (lower === "2") {
+    patchSession(phone, "ASK_PAY_PHONE", session.data);
+    return reply(botMessage(locale, "payAskPhone"));
+  }
+
+  const payer = parsePayerPhone(text);
+  if (payer) {
+    return startPaymentWithPayerPhone(phone, payer, reply);
+  }
+
+  // "1" (or anything else) — default: pay with this WhatsApp number.
+  return startPaymentWithPayerPhone(phone, phone, reply);
+}
+
+/** ASK_PAY_PHONE: expecting a Tanzanian phone number. */
+async function handlePayPhoneEntry(phone: string, text: string, reply: Reply) {
+  const locale = sessionLocale(phone);
+  const payer = parsePayerPhone(text);
+  if (!payer) {
+    return reply(botMessage(locale, "payPhoneInvalid"));
+  }
+  return startPaymentWithPayerPhone(phone, payer, reply);
 }
 
 /** Snippe flow: check the payment status on every message from the customer. */
@@ -229,6 +351,7 @@ async function handleSnippePaymentStatus(phone: string, text: string, reply: Rep
       paymentProvider: undefined,
       payAmount: undefined,
       payerPhone: undefined,
+      payHeading: undefined,
       membershipMode: false,
       activeSubscriptionId: undefined,
       groceryPackages: undefined,
@@ -746,10 +869,11 @@ async function handleExtraDetails(phone: string, text: string, reply: Reply) {
   }
 
   patchSession(phone, "ASK_PAYMENT_TIMING", { note: trimmed });
-  return reply(withBack(phone, msg(phone, "paymentTimingPrompt")));
+  return submitOrderPayNow(phone, reply);
 }
 
-async function handlePaymentTiming(phone: string, input: string, reply: Reply) {
+/** Place the order as PAY_NOW and go straight into the payment flow. */
+async function submitOrderPayNow(phone: string, reply: Reply) {
   const session = getSession(phone);
   const locale = sessionLocale(phone);
   const { userId, module, cart, mealSlot, scheduledFor, address, note } = session.data;
@@ -765,33 +889,6 @@ async function handlePaymentTiming(phone: string, input: string, reply: Reply) {
     quantity: c.quantity,
   }));
 
-  if (input === "2") {
-    const order = await api.createOrder({
-      userId,
-      module,
-      address,
-      note,
-      mealSlot,
-      scheduledFor,
-      items,
-      paymentTiming: "PAY_ON_DELIVERY",
-    });
-    patchSession(phone, "MENU", {
-      cart: [],
-      membershipMode: false,
-      scheduledFor: undefined,
-      address: undefined,
-      note: undefined,
-    });
-    return reply(
-      botMessage(locale, "payLaterPlaced", { ref: `#${order.id.slice(-6).toUpperCase()}` })
-    );
-  }
-
-  if (input !== "1") {
-    return reply(withBack(phone, msg(phone, "paymentTimingPrompt")));
-  }
-
   const checkout = await api.createOrder({
     userId,
     module,
@@ -805,58 +902,14 @@ async function handlePaymentTiming(phone: string, input: string, reply: Reply) {
 
   const { title, emoji } = moduleLabel(module, locale);
   const heading = `${botMessage(locale, "orderReceived")}\n${emoji} *${title}*`;
-  return sendPaymentRequest(phone, checkout.id, Number(checkout.total), reply, heading, { isIntent: true });
-}
-
-function eligiblePayOnDeliveryOrders(
-  orders: Awaited<ReturnType<typeof api.getUserOrders>>
-) {
-  return orders.filter(canPayOnDeliveryOrder);
-}
-
-async function handlePayDeliveryOrder(phone: string, reply: Reply) {
-  const locale = sessionLocale(phone);
-  const { userId } = getSession(phone).data;
-  if (!userId) return reply(msg(phone, "chooseAgain"));
-
-  const orders = eligiblePayOnDeliveryOrders(await api.getUserOrders(userId));
-  if (!orders.length) return reply(msg(phone, "noOrdersToPay"));
-
-  if (orders.length === 1) {
-    const order = orders[0];
-    const heading =
-      locale === "sw"
-        ? `💳 *Lipa oda* #${order.id.slice(-6).toUpperCase()}`
-        : `💳 *Pay order* #${order.id.slice(-6).toUpperCase()}`;
-    return sendPaymentRequest(phone, order.id, Number(order.total), reply, heading, { isIntent: false });
-  }
-
-  patchSession(phone, "CHOOSING_PAY_ORDER", {
-    payOrders: orders.map((o) => ({ id: o.id, total: String(o.total), status: o.status })),
+  return sendPaymentRequest(phone, checkout.id, Number(checkout.total), reply, heading, {
+    isIntent: true,
   });
-  const lines = orders.map(
-    (o, i) => `${i + 1}. #${o.id.slice(-6).toUpperCase()} • ${o.status} • ${formatTZS(Number(o.total))}`
-  );
-  return reply(`${msg(phone, "payDeliveryChoose")}\n\n${lines.join("\n")}`);
 }
 
-async function handleChoosingPayOrder(phone: string, input: string, reply: Reply) {
-  const session = getSession(phone);
-  const locale = sessionLocale(phone);
-  const orders = session.data.payOrders ?? [];
-  const order = orders[Number(input) - 1];
-  if (!order) {
-    const lines = orders.map(
-      (o, i) => `${i + 1}. #${o.id.slice(-6).toUpperCase()} • ${o.status} • ${formatTZS(Number(o.total))}`
-    );
-    return reply(withBack(phone, `${msg(phone, "payDeliveryChoose")}\n\n${lines.join("\n")}`));
-  }
-
-  const heading =
-    locale === "sw"
-      ? `💳 *Lipa oda* #${order.id.slice(-6).toUpperCase()}`
-      : `💳 *Pay order* #${order.id.slice(-6).toUpperCase()}`;
-  return sendPaymentRequest(phone, order.id, Number(order.total), reply, heading, { isIntent: false });
+/** Legacy sessions persisted in ASK_PAYMENT_TIMING still finish with pay-now. */
+async function handlePaymentTiming(phone: string, _input: string, reply: Reply) {
+  return submitOrderPayNow(phone, reply);
 }
 
 async function handleEditBasketFinish(phone: string, reply: Reply) {
@@ -903,9 +956,6 @@ async function handleSubAddress(phone: string, address: string, reply: Reply) {
   const perks: string[] = [];
   if (result.pricing?.discountAmount) {
     perks.push(`💸 ${result.pricing.discountPercent}% ${locale === "sw" ? "punguzo" : "off"}`);
-  }
-  if (result.pricing?.freeDelivery) {
-    perks.push(`🚚 ${locale === "sw" ? "Uwasilishaji BURE" : "FREE delivery"}`);
   }
 
   if (result.checkoutIntentId) {

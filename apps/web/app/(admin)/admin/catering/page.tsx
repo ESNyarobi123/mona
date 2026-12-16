@@ -21,6 +21,8 @@ type CateringRequest = {
   status: string;
   quotedPrice: string | number | null;
   pricePerHead: string | number | null;
+  adminNote: string | null;
+  cancellationReason: string | null;
   orderId: string | null;
   package?: { nameEn: string; nameSw: string } | null;
   user: { name: string | null; phone: string };
@@ -47,6 +49,9 @@ export default function AdminCateringPage() {
   const [success, setSuccess] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [quoteDraft, setQuoteDraft] = useState<Record<string, string>>({});
+  const [rejectTarget, setRejectTarget] = useState<CateringRequest | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectError, setRejectError] = useState("");
 
   function load() {
     setLoading(true);
@@ -94,8 +99,68 @@ export default function AdminCateringPage() {
 
   async function updateStatus(id: string, next: string) {
     setBusyId(id);
+    setError("");
+    setSuccess("");
     try {
       await apiPatch(`/api/catering/requests/${id}`, { status: next });
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("error"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function openReject(row: CateringRequest) {
+    setRejectTarget(row);
+    setRejectReason("");
+    setRejectError("");
+    setError("");
+    setSuccess("");
+  }
+
+  function closeReject() {
+    if (busyId) return;
+    setRejectTarget(null);
+    setRejectReason("");
+    setRejectError("");
+  }
+
+  async function submitReject() {
+    if (!rejectTarget) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      setRejectError(t("cateringRejectReasonRequired"));
+      return;
+    }
+    setBusyId(rejectTarget.id);
+    setRejectError("");
+    setSuccess("");
+    setError("");
+    try {
+      await apiPatch(`/api/catering/requests/${rejectTarget.id}`, {
+        status: "REJECTED",
+        adminNote: reason,
+      });
+      setRejectTarget(null);
+      setRejectReason("");
+      setSuccess(t("cateringRejected"));
+      load();
+    } catch (e) {
+      setRejectError(e instanceof Error ? e.message : t("error"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function hardDelete(row: CateringRequest) {
+    if (!window.confirm(t("cateringDeleteConfirm"))) return;
+    setBusyId(row.id);
+    setError("");
+    setSuccess("");
+    try {
+      await apiPost(`/api/catering/requests/${row.id}/delete`, {});
+      setSuccess(t("cateringDeleted"));
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : t("error"));
@@ -166,13 +231,14 @@ export default function AdminCateringPage() {
                 <tbody>
                   {rows.map((row) => {
                     const canQuote = row.kind === "CUSTOM_QUOTE" && (row.status === "PENDING" || row.status === "QUOTED");
+                    const terminal = row.status === "REJECTED" || row.status === "CANCELLED";
                     const label = row.package
                       ? locale === "sw"
                         ? row.package.nameSw
                         : row.package.nameEn
                       : `${row.kind} · ${row.eventType}`;
                     return (
-                      <tr key={row.id}>
+                      <tr key={row.id} data-request-id={row.id}>
                         <td>
                           <strong>{row.user.name ?? "—"}</strong>
                           <br />
@@ -188,6 +254,22 @@ export default function AdminCateringPage() {
                             <>
                               <br />
                               <small>{row.specialRequirements}</small>
+                            </>
+                          ) : null}
+                          {row.status === "REJECTED" && row.adminNote ? (
+                            <>
+                              <br />
+                              <small data-testid="catering-reject-reason-display">
+                                {t("cateringReasonShort")}: {row.adminNote}
+                              </small>
+                            </>
+                          ) : null}
+                          {row.status === "CANCELLED" && row.cancellationReason ? (
+                            <>
+                              <br />
+                              <small data-testid="catering-cancel-reason-display">
+                                {t("cateringCancelReasonShort")}: {row.cancellationReason}
+                              </small>
                             </>
                           ) : null}
                         </td>
@@ -233,6 +315,7 @@ export default function AdminCateringPage() {
                                 className="admin-btn sm"
                                 disabled={busyId === row.id}
                                 onClick={() => sendPrice(row.id)}
+                                data-testid="catering-send-price"
                               >
                                 {t("socialOrderSendPrice")}
                               </button>
@@ -241,13 +324,33 @@ export default function AdminCateringPage() {
                                 <button
                                   key={next}
                                   type="button"
-                                  className="admin-btn sm secondary"
+                                  className={`admin-btn sm ${next === "REJECTED" ? "danger" : "secondary"}`}
                                   disabled={busyId === row.id}
-                                  onClick={() => updateStatus(row.id, next)}
+                                  data-testid={
+                                    next === "REJECTED"
+                                      ? "catering-reject"
+                                      : next === "CANCELLED"
+                                        ? "catering-cancel-status"
+                                        : undefined
+                                  }
+                                  onClick={() =>
+                                    next === "REJECTED" ? openReject(row) : updateStatus(row.id, next)
+                                  }
                                 >
                                   {statusLabel(next)}
                                 </button>
                               ))}
+                            {terminal ? (
+                              <button
+                                type="button"
+                                className="admin-btn sm danger"
+                                disabled={busyId === row.id}
+                                onClick={() => hardDelete(row)}
+                                data-testid="catering-hard-delete"
+                              >
+                                {t("cateringDeletePermanently")}
+                              </button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -258,6 +361,79 @@ export default function AdminCateringPage() {
             </div>
           )}
         </AdminPanel>
+      ) : null}
+
+      {rejectTarget ? (
+        <div className="admin-modal-overlay" onClick={closeReject}>
+          <div
+            className="admin-modal admin-modal--wide"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catering-reject-title"
+            data-testid="catering-reject-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="admin-modal__head">
+              <div>
+                <h2 id="catering-reject-title">{t("cateringRejectTitle")}</h2>
+                <p className="admin-modal__sub">
+                  {rejectTarget.kind} · {rejectTarget.user.name?.trim() || rejectTarget.user.phone}
+                </p>
+              </div>
+            </header>
+
+            <div className="admin-order-detail">
+              <p className="admin-crud-form__hint">{t("cateringRejectDesc")}</p>
+
+              <div className="admin-crud-form__field admin-crud-form__field--full">
+                <label className="admin-crud-form__label" htmlFor="catering-reject-reason">
+                  {t("cateringRejectReasonLabel")}
+                </label>
+                <textarea
+                  id="catering-reject-reason"
+                  className="admin-crud-form__input admin-crud-form__textarea"
+                  rows={4}
+                  value={rejectReason}
+                  onChange={(e) => {
+                    setRejectReason(e.target.value);
+                    if (rejectError) setRejectError("");
+                  }}
+                  placeholder={t("cateringRejectReasonPlaceholder")}
+                  aria-required="true"
+                  required
+                  data-testid="catering-reject-reason"
+                />
+              </div>
+
+              {rejectError ? (
+                <p className="admin-error" data-testid="catering-reject-error">
+                  {rejectError}
+                </p>
+              ) : null}
+
+              <div className="admin-order-detail__actions" style={{ marginTop: "1rem" }}>
+                <button
+                  type="button"
+                  className="admin-btn danger"
+                  disabled={busyId === rejectTarget.id}
+                  onClick={submitReject}
+                  data-testid="catering-reject-confirm"
+                >
+                  {t("cateringRejectConfirm")}
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn secondary"
+                  disabled={busyId === rejectTarget.id}
+                  onClick={closeReject}
+                  data-testid="catering-reject-cancel"
+                >
+                  {t("cateringRejectCancel")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

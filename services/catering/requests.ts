@@ -445,7 +445,11 @@ export async function listCateringRequests(
   return paginatedResult(items, total, page, limit);
 }
 
-export async function updateCateringRequestStatus(id: string, status: CateringRequestStatus) {
+export async function updateCateringRequestStatus(
+  id: string,
+  status: CateringRequestStatus,
+  adminNote?: string | null
+) {
   if (status === "QUOTED" || status === "CONFIRMED") {
     throw new Error(
       status === "QUOTED"
@@ -457,14 +461,27 @@ export async function updateCateringRequestStatus(id: string, status: CateringRe
   const existing = await prisma.cateringRequest.findUnique({ where: { id } });
   if (!existing) throw new Error("Ombi la catering halipatikani");
 
+  const note = adminNote?.trim() || null;
+  if (status === "REJECTED" && !note) {
+    throw new Error("Tafadhali eleza sababu ya kukataa ombi hili");
+  }
+
   return prisma.cateringRequest.update({
     where: { id },
-    data: { status },
+    data: {
+      status,
+      ...(status === "REJECTED" || adminNote !== undefined ? { adminNote: note } : {}),
+    },
     include: requestInclude,
   });
 }
 
-export async function cancelCateringRequest(id: string, userId: string) {
+export async function cancelCateringRequest(id: string, userId: string, reason: string) {
+  const cancellationReason = reason?.trim() ?? "";
+  if (!cancellationReason) {
+    throw new Error("Tafadhali eleza sababu ya kufuta ombi hili");
+  }
+
   const existing = await prisma.cateringRequest.findUnique({ where: { id } });
   if (!existing) throw new Error("Ombi la catering halipatikani");
   if (existing.userId !== userId) throw new Error("Huna ruhusa");
@@ -485,9 +502,21 @@ export async function cancelCateringRequest(id: string, userId: string) {
 
   return prisma.cateringRequest.update({
     where: { id },
-    data: { status: "CANCELLED" },
+    data: { status: "CANCELLED", cancellationReason },
     include: requestInclude,
   });
+}
+
+/** Admin hard delete for requests already in a terminal state. */
+export async function deleteCateringRequest(id: string) {
+  const existing = await prisma.cateringRequest.findUnique({ where: { id } });
+  if (!existing) throw new Error("Ombi la catering halipatikani");
+  if (existing.status !== "REJECTED" && existing.status !== "CANCELLED") {
+    throw new Error("Unaweza kufuta kabisa ombi lililokataliwa au lililofutwa pekee");
+  }
+
+  await prisma.cateringRequest.delete({ where: { id } });
+  return { deleted: true, id };
 }
 
 export function cateringMeta() {

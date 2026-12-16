@@ -249,7 +249,7 @@ export const api = {
     note?: string;
     mealSlot?: "BREAKFAST" | "LUNCH" | "DINNER";
     scheduledFor?: string;
-    paymentTiming?: "PAY_NOW" | "PAY_ON_DELIVERY";
+    paymentTiming?: "PAY_NOW";
   }) =>
     request<{
       id: string;

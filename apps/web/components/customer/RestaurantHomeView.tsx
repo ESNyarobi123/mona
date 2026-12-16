@@ -7,6 +7,7 @@ import { tr, slotStatusLabel, t as translate } from "../../lib/customer-i18n";
 import { getCartCount } from "../../lib/cart";
 import { CartNavButton } from "./CartNavButton";
 import { CustomOrderCta } from "./CustomOrderCta";
+import { RestaurantDishSearch } from "./RestaurantDishSearch";
 import { ServiceCategoryToggle } from "../landing/ServiceCategoryToggle";
 import { useAppLocale } from "../providers/AppLocaleProvider";
 
@@ -70,6 +71,8 @@ export function RestaurantHomeView() {
           <CartNavButton variant="pill" />
         </div>
       </header>
+
+      <RestaurantDishSearch compact />
 
       {!loadingSlots && orderedSlots.length > 0 ? (
         <section className="store-hub-slots store-hub-slots--horizontal" aria-label="Order windows">

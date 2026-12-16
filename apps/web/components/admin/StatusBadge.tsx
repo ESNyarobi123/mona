@@ -18,6 +18,8 @@ const MAP: Record<string, string> = {
   RESTAURANT: "restaurant",
   GROCERY: "grocery",
   CATERING: "restaurant",
+  OPEN: "pending",
+  ANSWERED: "paid",
 };
 
 export function StatusBadge({ status }: { status: string }) {

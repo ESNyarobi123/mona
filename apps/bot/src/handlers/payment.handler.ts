@@ -8,8 +8,9 @@ import { formatTZS } from "../utils/formatter";
 type Reply = (text: string) => Promise<void>;
 
 /**
- * Send a payment request and set AWAIT_PAYMENT state.
- * - SNIPPE mode: a mobile-money request (USSD push) is sent to the customer's phone.
+ * Start a payment: asks which number to pay with first (B4), then creates the
+ * payment request. The customer can always exit with 0 / menu (order.handler).
+ * - SNIPPE mode: a mobile-money request (USSD push) is sent to the chosen number.
  * - MANUAL mode: Lipa Namba instructions + optional QR.
  */
 export async function sendPaymentRequest(
@@ -21,9 +22,60 @@ export async function sendPaymentRequest(
   options?: { isIntent?: boolean }
 ) {
   const locale = sessionLocale(phone);
+  const session = getSession(phone);
   const isIntent = options?.isIntent ?? false;
+
+  // Park the pending payment on the session; nothing is created until the
+  // customer confirms which number pays. Resume later via "lipa".
+  patchSession(phone, "CHOOSING_PAY_PHONE", {
+    ...session.data,
+    orderId: isIntent ? undefined : checkoutId,
+    intentId: isIntent ? checkoutId : undefined,
+    paymentId: undefined,
+    paymentProvider: undefined,
+    payAmount: total,
+    payHeading: heading,
+    payerPhone: undefined,
+  });
+
+  return reply(botMessage(locale, "payChoosePhone", { phone }));
+}
+
+/** Continue the parked payment using the chosen payer number. */
+export async function startPaymentWithPayerPhone(
+  phone: string,
+  payerPhone: string,
+  reply: Reply
+): Promise<void> {
+  const session = getSession(phone);
+  const checkoutId = session.data.intentId ?? session.data.orderId;
+  const total = session.data.payAmount;
+  if (!checkoutId || total == null) {
+    patchSession(phone, "MENU", { payHeading: undefined });
+    return reply(botMessage(sessionLocale(phone), "fallback"));
+  }
+  const isIntent = !session.data.orderId;
+  return createPaymentRequest(phone, checkoutId, total, payerPhone, reply, {
+    heading: session.data.payHeading ?? undefined,
+    isIntent,
+  });
+}
+
+/**
+ * Send a payment request for real: SNIPPE USSD push or MANUAL Lipa Namba.
+ */
+async function createPaymentRequest(
+  phone: string,
+  checkoutId: string,
+  total: number,
+  payerPhone: string,
+  reply: Reply,
+  options: { heading?: string; isIntent?: boolean }
+) {
+  const locale = sessionLocale(phone);
+  const isIntent = options.isIntent ?? false;
   const pay = await api.createPayment(
-    isIntent ? { intentId: checkoutId, phone } : { orderId: checkoutId, phone },
+    isIntent ? { intentId: checkoutId, phone: payerPhone } : { orderId: checkoutId, phone: payerPhone },
     locale
   );
   const session = getSession(phone);
@@ -36,15 +88,15 @@ export async function sendPaymentRequest(
     membershipMode: false,
     paymentProvider: provider,
     payAmount: total,
-    payerPhone: pay.push?.phone ?? phone,
+    payerPhone: pay.push?.phone ?? payerPhone,
   });
 
   if (provider === "SNIPPE") {
     const message = botMessage(locale, "payPushSent", {
       amount: formatTZS(total),
-      phone: pay.push?.phone ?? phone,
+      phone: pay.push?.phone ?? payerPhone,
     });
-    return reply(heading ? `${heading}\n\n${message}` : message);
+    return reply(options.heading ? `${options.heading}\n\n${message}` : message);
   }
 
   if (!pay.instructions) {
@@ -60,7 +112,7 @@ export async function sendPaymentRequest(
     name: pay.instructions.name,
   });
 
-  await reply(heading ? `${heading}\n\n${instructions}` : instructions);
+  await reply(options.heading ? `${options.heading}\n\n${instructions}` : instructions);
 
   if (pay.qrDataUrl) {
     try {
@@ -108,10 +160,14 @@ export async function finishPaymentProof(phone: string, reference: string, reply
     orderId: undefined,
     intentId: undefined,
     paymentId: undefined,
+    paymentProvider: undefined,
+    payAmount: undefined,
     membershipMode: false,
     activeSubscriptionId: undefined,
     groceryPackages: undefined,
     selectedPackageId: undefined,
+    payHeading: undefined,
+    payerPhone: undefined,
   });
   return reply(botMessage(locale, "paid"));
 }

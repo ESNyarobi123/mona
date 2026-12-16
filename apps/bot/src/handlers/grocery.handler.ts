@@ -130,7 +130,15 @@ export async function handleSubscribeChoice(phone: string, choice: string, reply
     const lines = packages.map(
       (p, i) => `${i + 1}. ${p.name} — ${formatTZS(p.price)} (${p.kindLabel})`
     );
-    return reply(withBack(phone, `${botMessage(locale, "groceryChoosePackage")}\n${lines.join("\n")}`));
+    return reply(
+      withBack(
+        phone,
+        `${botMessage(locale, "groceryChoosePackage")}\n${lines.join("\n")}\n\n${botMessage(
+          locale,
+          "groceryBuyOnceHint"
+        )}`
+      )
+    );
   }
 
   if (choice === "2") return startCustomMembership(phone, reply);
@@ -145,9 +153,32 @@ export async function startCustomMembership(phone: string, reply: Reply) {
   return reply(withBack(phone, msg(phone, "membershipChoosePlan")));
 }
 
+/** Public web origin for one-off package checkout links. */
+function webAppOrigin(): string {
+  const configured = process.env.WEB_APP_URL ?? process.env.NEXT_PUBLIC_APP_URL;
+  if (configured) {
+    try {
+      return new URL(configured).origin;
+    } catch {
+      /* fall through */
+    }
+  }
+  return "https://monanafood.co.tz";
+}
+
 export async function handlePackageChoice(phone: string, choice: string, reply: Reply) {
   const locale = sessionLocale(phone);
   const packages = getSession(phone).data.groceryPackages ?? [];
+
+  // "b1" / "buy 1" — buy the package once (no subscription) via the web checkout link.
+  const buyMatch = choice.trim().match(/^(?:b|buy|nunua)\s*(\d+)$/i);
+  if (buyMatch) {
+    const pkg = packages[Number(buyMatch[1]) - 1];
+    if (!pkg) return reply(withBack(phone, botMessage(locale, "groceryChoosePackage")));
+    const url = `${webAppOrigin()}/grocery/packages/${pkg.id}/buy`;
+    return reply(withBack(phone, botMessage(locale, "groceryBuyOnceLink", { name: pkg.name, url })));
+  }
+
   const index = Number(choice) - 1;
   const pkg = packages[index];
   if (!pkg) return reply(withBack(phone, botMessage(locale, "groceryChoosePackage")));

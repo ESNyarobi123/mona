@@ -63,9 +63,34 @@ export function assertCustomOrderLeadTime(requestedFor: Date, now = new Date()) 
   }
 }
 
-function buildOrderNote(dishName: string, specialRequirements?: string | null) {
+export type SocialOrderQuoteItemized = {
+  itemsCost: number;
+  surcharge?: number;
+  deliveryFee?: number;
+};
+
+export type SocialOrderQuoteBreakdown = {
+  itemsCost: number;
+  surcharge: number;
+  deliveryFee: number;
+  total: number;
+};
+
+function buildOrderNote(
+  dishName: string,
+  specialRequirements?: string | null,
+  breakdown?: SocialOrderQuoteBreakdown | null
+) {
   const lines = [`Special Orders: ${dishName}`];
   if (specialRequirements?.trim()) lines.push(`Mahitaji: ${specialRequirements.trim()}`);
+  if (breakdown) {
+    lines.push(
+      `Bidhaa: ${formatTZS(breakdown.itemsCost)}`,
+      `Ziada: ${formatTZS(breakdown.surcharge)}`,
+      `Usafiri: ${formatTZS(breakdown.deliveryFee)}`,
+      `Jumla: ${formatTZS(breakdown.total)}`
+    );
+  }
   lines.push("Malipo: Lipa sasa tu (hakuna Cash on Delivery).");
   return lines.join("\n");
 }
@@ -193,12 +218,45 @@ export async function listCustomOrders(
 export async function sendSocialOrderQuote(
   id: string,
   quotedPrice: number,
-  adminNote?: string | null
+  adminNote?: string | null,
+  itemized?: SocialOrderQuoteItemized | null
 ) {
-  if (!Number.isFinite(quotedPrice) || quotedPrice <= 0) {
-    throw new Error("Weka bei sahihi (mfano 18500)");
+  let price: number;
+  let breakdown: SocialOrderQuoteBreakdown | null = null;
+
+  if (itemized) {
+    const itemsCost = Number(itemized.itemsCost);
+    const surcharge = Number(itemized.surcharge ?? 0);
+    const deliveryFee = Number(itemized.deliveryFee ?? 0);
+    if (!Number.isFinite(itemsCost) || itemsCost < 0) {
+      throw new Error("Weka kiasi sahihi cha bidhaa (Bidhaa)");
+    }
+    if (!Number.isFinite(surcharge) || surcharge < 0) {
+      throw new Error("Ziada haiwezi kuwa chini ya 0");
+    }
+    if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
+      throw new Error("Usafiri hauwezi kuwa chini ya 0");
+    }
+    const roundedItems = Math.round(itemsCost);
+    const roundedSurcharge = Math.round(surcharge);
+    const roundedDelivery = Math.round(deliveryFee);
+    const total = roundedItems + roundedSurcharge + roundedDelivery;
+    if (total <= 0) {
+      throw new Error("Jumla ya bei lazima iwe zaidi ya 0");
+    }
+    price = total;
+    breakdown = {
+      itemsCost: roundedItems,
+      surcharge: roundedSurcharge,
+      deliveryFee: roundedDelivery,
+      total,
+    };
+  } else {
+    if (!Number.isFinite(quotedPrice) || quotedPrice <= 0) {
+      throw new Error("Weka bei sahihi (mfano 18500)");
+    }
+    price = Math.round(quotedPrice);
   }
-  const price = Math.round(quotedPrice);
 
   const existing = await prisma.restaurantCustomOrder.findUnique({
     where: { id },
@@ -209,7 +267,10 @@ export async function sendSocialOrderQuote(
     throw new Error(`Huwezi kutuma bei wakati status ni ${existing.status}`);
   }
 
-  const note = buildOrderNote(existing.dishName, existing.specialRequirements);
+  const orderSubtotal = breakdown ? breakdown.itemsCost : price;
+  const orderDeliveryFee = breakdown ? breakdown.deliveryFee : 0;
+  const itemPrice = breakdown ? breakdown.itemsCost : price;
+  const note = buildOrderNote(existing.dishName, existing.specialRequirements, breakdown);
   const now = new Date();
 
   const result = await prisma.$transaction(async (tx) => {
@@ -228,8 +289,8 @@ export async function sendSocialOrderQuote(
         await tx.order.update({
           where: { id: order.id },
           data: {
-            subtotal: price,
-            deliveryFee: 0,
+            subtotal: orderSubtotal,
+            deliveryFee: orderDeliveryFee,
             total: price,
             note,
             address: existing.address,
@@ -245,7 +306,7 @@ export async function sendSocialOrderQuote(
             name: existing.dishName,
             unit: "PIECE",
             quantity: 1,
-            price,
+            price: itemPrice,
           },
         });
         if (order.payment) {
@@ -276,8 +337,8 @@ export async function sendSocialOrderQuote(
           channel: existing.channel,
           status: "PENDING",
           paymentTiming: "PAY_NOW",
-          subtotal: price,
-          deliveryFee: 0,
+          subtotal: orderSubtotal,
+          deliveryFee: orderDeliveryFee,
           total: price,
           address: existing.address,
           note,
@@ -290,7 +351,7 @@ export async function sendSocialOrderQuote(
                 name: existing.dishName,
                 unit: "PIECE",
                 quantity: 1,
-                price,
+                price: itemPrice,
               },
             ],
           },
@@ -313,6 +374,9 @@ export async function sendSocialOrderQuote(
       data: {
         status: "QUOTED",
         quotedPrice: price,
+        itemsCost: breakdown ? breakdown.itemsCost : null,
+        surcharge: breakdown ? breakdown.surcharge : null,
+        deliveryFee: breakdown ? breakdown.deliveryFee : null,
         adminNote: adminNote?.trim() || null,
         orderId,
         quotedAt: now,
@@ -333,6 +397,9 @@ export async function sendSocialOrderQuote(
     socialOrder: result,
     orderId: result.orderId as string,
     quotedPrice: price,
+    itemsCost: breakdown?.itemsCost ?? null,
+    surcharge: breakdown?.surcharge ?? null,
+    deliveryFee: breakdown?.deliveryFee ?? null,
     payUrl,
     payPath,
     priceLabel: formatTZS(price),
@@ -394,11 +461,16 @@ export async function updateCustomOrderStatus(
     throw new Error(`Huwezi kubadilisha status kutoka ${existing.status} kwenda ${data.status}`);
   }
 
+  const note = data.adminNote?.trim() || null;
+  if (data.status === "REJECTED" && !note) {
+    throw new Error("Tafadhali eleza sababu ya kukataa oda hii");
+  }
+
   return prisma.restaurantCustomOrder.update({
     where: { id },
     data: {
       status: data.status,
-      ...(data.adminNote !== undefined ? { adminNote: data.adminNote?.trim() || null } : {}),
+      ...(data.adminNote !== undefined || data.status === "REJECTED" ? { adminNote: note } : {}),
     },
     include: {
       user: { select: { id: true, name: true, phone: true, locale: true } },

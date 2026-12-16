@@ -21,10 +21,12 @@ type Plan = {
 type Product = {
   id: string;
   name: string;
+  description?: string | null;
   price: string | number;
   unit: string;
   inStock?: boolean;
   categoryId: string | null;
+  category?: { name?: string | null } | null;
 };
 
 type DeliverySlot = {
@@ -105,6 +107,7 @@ export function MembershipEnrollView() {
   const [dayWeek, setDayWeek] = useState<number | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [basket, setBasket] = useState<Record<string, number>>({});
+  const [basketSearch, setBasketSearch] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -178,6 +181,17 @@ export function MembershipEnrollView() {
     setup?.rules?.minDistinctProducts ?? MIN_GROCERY_MEMBERSHIP_DISTINCT_PRODUCTS;
   const distinctBasketCount = basketLines.length;
   const membershipBasketReady = distinctBasketCount >= minDistinctProducts;
+
+  const filteredProducts = useMemo(() => {
+    const products = setup?.products ?? [];
+    const q = basketSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((p) =>
+      [p.name, p.description ?? "", p.category?.name ?? ""].some((text) =>
+        text.toLowerCase().includes(q)
+      )
+    );
+  }, [setup, basketSearch]);
 
   useEffect(() => {
     if (!setup || plan !== "WEEKLY") return;
@@ -421,8 +435,22 @@ export function MembershipEnrollView() {
               </>
             ) : null}
           </div>
+          <div className="enroll-basket-search">
+            <input
+              type="search"
+              value={basketSearch}
+              onChange={(e) => setBasketSearch(e.target.value)}
+              placeholder={t("basketSearchPlaceholder")}
+              aria-label={t("basketSearchLabel")}
+              data-testid="basket-product-search"
+              autoComplete="off"
+            />
+          </div>
+          {basketSearch.trim() && filteredProducts.length === 0 ? (
+            <p className="enroll-panel__hint">{t("basketNoProductsMatch")}</p>
+          ) : null}
           <ul className="enroll-products">
-            {setup.products.map((p) => {
+            {filteredProducts.map((p) => {
               const qty = basket[p.id] ?? 0;
               const minQty = minBasket[p.id] ?? 0;
               const canReduce = qty > minQty;

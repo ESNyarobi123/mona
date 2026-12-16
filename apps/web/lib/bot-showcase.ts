@@ -57,7 +57,7 @@ export async function getBotShowcase(localeInput?: string): Promise<BotShowcaseD
   const phone = livePhone ?? storedPhone;
 
   const lipa = settings.lipaNamba?.trim() || "XXXXXXX";
-  const lipaName = settings.lipaNambaName?.trim() || "MONANA";
+  const lipaName = settings.lipaNambaName?.trim() || "LOCKWOOD";
   const sampleTotal = "TZS 24,500";
 
   return {
@@ -80,8 +80,8 @@ export async function getBotShowcase(localeInput?: string): Promise<BotShowcaseD
       sampleTotal,
       steps:
         locale === "sw"
-          ? `Lipa ${sampleTotal} kwa Lipa Namba ${lipa} (${lipaName}), kisha tuma reference.`
-          : `Pay ${sampleTotal} to Lipa Namba ${lipa} (${lipaName}), then send your reference.`,
+          ? `Ombi la malipo (${sampleTotal}) limetumwa kwenye simu yako — ingiza PIN ya mobile money kuthibitisha.`
+          : `A payment request (${sampleTotal}) was sent to your phone — enter your mobile-money PIN to approve.`,
     },
     features: [
       {
@@ -97,8 +97,8 @@ export async function getBotShowcase(localeInput?: string): Promise<BotShowcaseD
         title: locale === "sw" ? "Oda & malipo" : "Order & pay",
         text:
           locale === "sw"
-            ? "Weka oda, lipa kwa Lipa Namba, thibitisha kwa chat."
-            : "Place orders, pay via Lipa Namba, confirm — all in chat.",
+            ? "Weka oda, idhinisha ombi la malipo kwenye simu yako — yote kwa chat."
+            : "Place orders, approve the mobile-money push on your phone — all in chat.",
       },
       {
         icon: "📦",

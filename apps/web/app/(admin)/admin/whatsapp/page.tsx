@@ -30,6 +30,10 @@ type SettingsPayload = {
       phone: string | null;
     } | null;
   };
+  warnings?: {
+    adminWhatsappMissing?: boolean;
+    adminWhatsappSource?: "db" | "env" | "none";
+  };
 };
 
 type Template = { id: string; label: string };
@@ -178,6 +182,12 @@ export default function AdminWhatsAppPage() {
       />
 
       {error && <p className="admin-error">{error}</p>}
+
+      {payload?.warnings?.adminWhatsappMissing ? (
+        <p className="admin-error" role="alert">
+          {t("adminNumberMissing")}
+        </p>
+      ) : null}
 
       <div className="admin-kpi-grid">
         <AdminKpiCard

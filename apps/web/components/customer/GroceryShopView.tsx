@@ -7,8 +7,10 @@ import { CartNavButton } from "./CartNavButton";
 import { HotProductsRail } from "./HotProductsRail";
 import { addToCart } from "../../lib/cart";
 import { formatMoney, PACKAGE_KIND_LABELS, toNumber, UNIT_LABELS } from "../../lib/format";
-import { unitLabelsRecord, type UnitDefinitionLike } from "@monana/utils";
+import { appOrigin } from "../../lib/share";
+import { computePackagePricing, unitLabelsRecord, type UnitDefinitionLike } from "@monana/utils";
 import { useAppLocale } from "../providers/AppLocaleProvider";
+import { WhatsAppShareLink } from "./WhatsAppShareLink";
 
 type Product = {
   id: string;
@@ -28,12 +30,14 @@ type Package = {
   id: string;
   name: string;
   description: string | null;
+  promoLabel?: string | null;
   kind: string;
   price: string | number;
   items: unknown;
   discountPercent: string | number;
   freeDelivery: boolean;
   deliveriesPerMonth: number;
+  orderCutoffHours?: number;
 };
 
 type Tab = "products" | "packages";
@@ -602,40 +606,87 @@ export function GroceryShopView({ initialTab = "products" }: { initialTab?: Tab 
             </Link>
           </article>
           <div className="store-grid store-grid--packages">
-          {packages.map((pkg) => (
-            <article key={pkg.id} className="store-card store-card--package">
-              <span className="store-card__kind">{PACKAGE_KIND_LABELS[pkg.kind] ?? pkg.kind}</span>
-              <h3>{pkg.name}</h3>
-              {pkg.description ? <p className="store-card__desc">{pkg.description}</p> : null}
-              <ul className="store-card__perks">
-                <li>
-                  {packageItemCount(pkg.items)} {t("itemsInPackage")}
-                </li>
-                {Number(pkg.discountPercent) > 0 ? (
-                  <li>
-                    {t("discount")} {pkg.discountPercent}%
-                  </li>
+          {packages.map((pkg) => {
+            const pct = Number(pkg.discountPercent ?? 0);
+            const pricing = computePackagePricing(pkg.price, pct);
+            const buyHref = `/grocery/packages/${pkg.id}/buy`;
+            const enrollHref = `/account/subscription/enroll?packageId=${pkg.id}`;
+            const user = getStoredUser();
+            const shareText = `${t("sharePackageLead")} ${pkg.name}${
+              pct > 0 ? ` (-${pct}%) · ${formatMoney(pricing.total)}` : ` · ${formatMoney(pkg.price)}`
+            }\n${appOrigin()}/grocery/packages`;
+            return (
+              <article key={pkg.id} className="store-card store-card--package">
+                {pct > 0 ? (
+                  <span
+                    className="store-card__badge store-card__deal-badge"
+                    data-testid={`package-discount-${pkg.id}`}
+                  >
+                    -{pct}%
+                  </span>
                 ) : null}
-                {pkg.freeDelivery ? <li>{t("freeDelivery")}</li> : null}
-                {pkg.deliveriesPerMonth > 1 ? (
-                  <li>
-                    {pkg.deliveriesPerMonth} {t("deliveriesPerMonth")}
-                  </li>
+                <span className="store-card__kind">{PACKAGE_KIND_LABELS[pkg.kind] ?? pkg.kind}</span>
+                {pkg.promoLabel ? (
+                  <span className="store-card__promo-badge" data-testid={`package-promo-${pkg.id}`}>
+                    🏷️ {pkg.promoLabel}
+                  </span>
                 ) : null}
-              </ul>
-              <p className="store-card__price">{formatMoney(pkg.price)}</p>
-              <Link
-                href={
-                  getStoredUser()
-                    ? `/account/subscription/enroll?packageId=${pkg.id}`
-                    : `/login?next=${encodeURIComponent(`/account/subscription/enroll?packageId=${pkg.id}`)}`
-                }
-                className="landing-btn landing-btn--navy store-card__btn"
-              >
-                {getStoredUser() ? t("joinMembership") : t("joinLogin")}
-              </Link>
-            </article>
-          ))}
+                <h3>{pkg.name}</h3>
+                {pkg.description ? <p className="store-card__desc">{pkg.description}</p> : null}
+                <ul className="store-card__perks">
+                  <li>
+                    {packageItemCount(pkg.items)} {t("itemsInPackage")}
+                  </li>
+                  {pct > 0 ? (
+                    <li>
+                      {t("discount")} {pct}%
+                    </li>
+                  ) : null}
+                  {pkg.deliveriesPerMonth > 1 ? (
+                    <li>
+                      {pkg.deliveriesPerMonth} {t("deliveriesPerMonth")}
+                    </li>
+                  ) : null}
+                </ul>
+                {pct > 0 ? (
+                  <div className="store-card__deal" data-testid={`package-pricing-${pkg.id}`}>
+                    <span className="store-card__price-original">{formatMoney(pricing.subtotal)}</span>
+                    <span className="store-card__price store-card__price--sale">
+                      {formatMoney(pricing.total)}
+                    </span>
+                    <span className="store-card__save-badge">
+                      {t("packageYouSave")} {formatMoney(pricing.discountAmount)}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="store-card__price">{formatMoney(pkg.price)}</p>
+                )}
+                <div className="store-card__actions">
+                  <Link
+                    href={user ? buyHref : `/login?next=${encodeURIComponent(buyHref)}`}
+                    className="landing-btn landing-btn--orange store-card__btn"
+                    data-testid={`buy-package-${pkg.id}`}
+                  >
+                    {t("buyPackageOnce")}
+                  </Link>
+                  <Link
+                    href={user ? enrollHref : `/login?next=${encodeURIComponent(enrollHref)}`}
+                    className="landing-btn landing-btn--navy store-card__btn"
+                    data-testid={`subscribe-package-${pkg.id}`}
+                  >
+                    {user ? t("joinMembership") : t("joinLogin")}
+                  </Link>
+                  <WhatsAppShareLink
+                    message={shareText}
+                    className="landing-btn landing-btn--ghost store-card__btn"
+                    testId={`share-package-${pkg.id}`}
+                  >
+                    🔗 {t("shareButton")}
+                  </WhatsAppShareLink>
+                </div>
+              </article>
+            );
+          })}
           </div>
         </>
       )}

@@ -4,6 +4,11 @@ import { requestPasswordReset, UserServiceError } from "@monana/users";
 import { handle, ok, parseBody } from "../../../../lib/api";
 import { ApiError } from "../../../../lib/auth";
 
+const WHATSAPP_UNAVAILABLE =
+  "Huwezi kutuma msimbo kwa WhatsApp kwa sasa — huduma imezimika kwa muda. " +
+  "Tafadhali jaribu tena baada ya dakika chache, au wasiliana na ushauri wetu. " +
+  "(WhatsApp delivery is temporarily unavailable — please try again shortly or contact support.)";
+
 // POST /api/auth/forgot-password — request WhatsApp OTP (no auth)
 export async function POST(req: Request) {
   return handle(async () => {
@@ -19,7 +24,9 @@ export async function POST(req: Request) {
           name: result.name,
         });
         if (!delivered) {
+          // Honest error — never tell the customer a code is on its way when it is not.
           console.error("[forgot-password] WhatsApp send failed for", result.phone);
+          throw new ApiError(WHATSAPP_UNAVAILABLE, 503);
         }
       }
       return ok({

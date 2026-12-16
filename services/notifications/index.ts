@@ -1,8 +1,9 @@
 // Notifications via WhatsApp bot bridge (POST BOT_URL/send).
 import { formatTZS, normalizeTanzaniaPhone, moduleLabel } from "@monana/utils";
-import { getAdminWhatsappNumber } from "@monana/settings";
+import { getAdminWhatsappNumber, syncAdminWhatsappNumber } from "@monana/settings";
 
 const BOT_URL = process.env.BOT_URL ?? "http://localhost:4000";
+const BOT_SHARED_SECRET = process.env.BOT_SHARED_SECRET ?? "";
 
 export { NOTIFICATION_TEMPLATES } from "./templates";
 export type { NotificationTemplateId } from "./templates";
@@ -11,25 +12,56 @@ function shortId(id: string): string {
   return id.slice(-6).toUpperCase();
 }
 
-/** Send WhatsApp text. Returns true if bot accepted the message. */
+function botHeaders(): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    ...(BOT_SHARED_SECRET ? { "x-bot-shared-secret": BOT_SHARED_SECRET } : {}),
+  };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const SEND_ATTEMPTS = 3;
+const SEND_TIMEOUT_MS = 10_000;
+
+/**
+ * Send WhatsApp text through the bot bridge — honest + reliable:
+ * retries transient failures (network, 5xx, 429) with backoff and returns
+ * true only when the bot accepted the message.
+ */
 export async function sendMessage(phone: string, text: string): Promise<boolean> {
   const to = normalizeTanzaniaPhone(phone);
-  try {
-    const res = await fetch(`${BOT_URL}/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: to, text }),
-    });
-    const json = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
-    if (!res.ok || !json.success) {
-      console.error("[notifications] send failed:", to, json.error ?? res.status);
-      return false;
+  let lastError = "unknown";
+
+  for (let attempt = 1; attempt <= SEND_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(`${BOT_URL}/send`, {
+        method: "POST",
+        headers: botHeaders(),
+        body: JSON.stringify({ phone: to, text }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      });
+      const json = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (res.ok && json.success) {
+        return true;
+      }
+      lastError = json.error ?? `HTTP ${res.status}`;
+      // Client errors (bad number, auth) will not improve with retries — stop early.
+      if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        break;
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
     }
-    return true;
-  } catch (err) {
-    console.error("[notifications] sendMessage failed:", err);
-    return false;
+    if (attempt < SEND_ATTEMPTS) {
+      await sleep(attempt * 600);
+    }
   }
+
+  console.error(`[notifications] send failed after ${SEND_ATTEMPTS} attempts:`, to, lastError);
+  return false;
 }
 
 export async function notifyCustomer(phone: string, text: string): Promise<boolean> {
@@ -54,12 +86,23 @@ export async function notifyPasswordResetCode(params: {
 }
 
 export async function notifyAdmin(text: string): Promise<boolean> {
+  // Copy the env fallback into SystemSetting once so /admin/whatsapp can see/edit it.
+  await syncAdminWhatsappNumber().catch((err: unknown) => {
+    console.warn("[notifications] admin number sync failed:", err instanceof Error ? err.message : err);
+  });
   const admin = await getAdminWhatsappNumber();
   if (!admin) {
-    console.warn("[notifications] Admin WhatsApp haijasanidi (settings au .env)");
+    console.error(
+      "[notifications] ⚠️ Admin WhatsApp haijasanidiwa — ARIFA ZOTE ZA ADMIN ZINAPOTEWA. " +
+        "Weka namba kwenye /admin/whatsapp au weka ADMIN_WHATSAPP_NUMBER."
+    );
     return false;
   }
-  return sendMessage(admin, text);
+  const sent = await sendMessage(admin, text);
+  if (!sent) {
+    console.error("[notifications] ⚠️ Arifa kwa admin IMESHINDIKANA kutumwa (bot bridge imeshindikana).");
+  }
+  return sent;
 }
 
 // ——— Admin alerts (kwenda namba ya admin kwenye .env) ———
@@ -237,13 +280,42 @@ export async function notifyCustomerSocialOrderQuote(params: {
   quotedPrice: number | string;
   payUrl: string;
   locale?: string | null;
+  itemsCost?: number | string | null;
+  surcharge?: number | string | null;
+  deliveryFee?: number | string | null;
 }) {
   const amount = formatTZS(Number(params.quotedPrice));
   const locale = params.locale === "en" ? "en" : "sw";
-  const text =
-    locale === "en"
+  const hasBreakdown = params.itemsCost != null;
+  const breakdown = hasBreakdown
+    ? locale === "en"
+      ? `Items: ${formatTZS(Number(params.itemsCost))}\nSurcharge: ${formatTZS(Number(params.surcharge ?? 0))}\nDelivery: ${formatTZS(Number(params.deliveryFee ?? 0))}\nTotal: *${amount}*\n\n`
+      : `Bidhaa: ${formatTZS(Number(params.itemsCost))}\nZiada: ${formatTZS(Number(params.surcharge ?? 0))}\nUsafiri: ${formatTZS(Number(params.deliveryFee ?? 0))}\nJumla: *${amount}*\n\n`
+    : "";
+  const text = hasBreakdown
+    ? locale === "en"
+      ? `🍲 *Special Orders*\nYour order for *${params.dishName}* has been priced:\n${breakdown}Tap here to pay so we can start cooking:\n${params.payUrl}\n\nCash on delivery is not available for Special Orders.`
+      : `🍲 *Special Orders*\nOda yako ya *${params.dishName}* imepokelewa na bei ni:\n${breakdown}Bonyeza hapa kulipia ili kuanza kupikiwa:\n${params.payUrl}\n\nHuduma hii hairuhusu Cash on Delivery — lipa kabla ya kupika.`
+    : locale === "en"
       ? `🍲 *Special Orders*\nYour order for *${params.dishName}* has been received and will cost *${amount}*.\nTap here to pay so we can start cooking:\n${params.payUrl}\n\nCash on delivery is not available for Special Orders.`
       : `🍲 *Special Orders*\nOda yako ya *${params.dishName}* imepokelewa na itagharimu *${amount}*. Bonyeza hapa kulipia ili kuanza kupikiwa:\n${params.payUrl}\n\nHuduma hii hairuhusu Cash on Delivery — lipa kabla ya kupika.`;
+  return notifyCustomer(params.phone, text);
+}
+
+/** Customer: admin rejected a Special Order — include the reason they gave. */
+export async function notifyCustomerSocialOrderRejected(params: {
+  phone: string;
+  dishName?: string | null;
+  reason: string;
+  locale?: string | null;
+}) {
+  const reason = params.reason.trim();
+  const dish = params.dishName?.trim() ? ` (${params.dishName.trim()})` : "";
+  const locale = params.locale === "en" ? "en" : "sw";
+  const text =
+    locale === "en"
+      ? `❌ Your Special Order${dish} has been rejected.\nReason: ${reason}`
+      : `❌ Order yako ya special${dish} imekataliwa.\nSababu: ${reason}`;
   return notifyCustomer(params.phone, text);
 }
 
@@ -289,9 +361,57 @@ export async function notifyCustomerCateringQuote(params: {
   const locale = params.locale === "en" ? "en" : "sw";
   const text =
     locale === "en"
-      ? `🍽️ *Monana Catering*\nYour catering request (*${params.label}*) has been priced at *${amount}*.\nPay here to confirm your order:\n${params.payUrl}\n\nCatering orders are confirmed only after payment (no cash on delivery).`
-      : `🍽️ *Monana Catering*\nOmbi lako la catering (*${params.label}*) limepokelewa na litagharimu *${amount}*.\nBonyeza hapa kulipia ili oda ithibitishwe:\n${params.payUrl}\n\nCatering inathibitishwa baada tu ya malipo (hakuna Cash on Delivery).`;
+      ? `🍽️ *Monana Catering*\nYour catering request (*${params.label}*) has been priced at *${amount}*.\nPay here to confirm your order:\n${params.payUrl}\n\nCatering orders are confirmed only after payment (no cash on delivery).\n\nQuestions? Reply to this message or use the support page.`
+      : `🍽️ *Monana Catering*\nOmbi lako la catering (*${params.label}*) limepokelewa na litagharimu *${amount}*.\nBonyeza hapa kulipia ili oda ithibitishwe:\n${params.payUrl}\n\nCatering inathibitishwa baada tu ya malipo (hakuna Cash on Delivery).\n\nUna maswali? Jibu ujumbe huu au tumia ukurasa wa support.`;
   return notifyCustomer(params.phone, text);
+}
+
+/** Customer: admin rejected a catering request — include the reason they gave. */
+export async function notifyCustomerCateringRejected(params: {
+  phone: string;
+  label?: string | null;
+  reason: string;
+  locale?: string | null;
+}) {
+  const reason = params.reason.trim();
+  const label = params.label?.trim() ? ` (${params.label.trim()})` : "";
+  const locale = params.locale === "en" ? "en" : "sw";
+  const text =
+    locale === "en"
+      ? `❌ Your catering request${label} has been rejected.\nReason: ${reason}`
+      : `❌ Ombi lako la catering${label} limekataliwa.\nSababu: ${reason}`;
+  return notifyCustomer(params.phone, text);
+}
+
+export async function notifyAdminSupportMessage(params: {
+  id: string;
+  name?: string | null;
+  phone: string;
+  message: string;
+  contextKind?: string | null;
+}) {
+  return notifyAdmin(
+    `💬 *Ujumbe mpya kutoka kwa mteja* #${shortId(params.id)}\n` +
+      `Jina: ${params.name ?? "—"}\n` +
+      `Simu: ${params.phone}\n` +
+      `${params.contextKind ? `Muktadha: ${params.contextKind}\n` : ""}` +
+      `Ujumbe:\n${params.message}\n\n` +
+      `👉 Jibu kwenye /admin/messages`
+  );
+}
+
+export async function notifyCustomerSupportReply(params: {
+  phone: string;
+  name?: string | null;
+  reply: string;
+  locale?: string | null;
+}) {
+  const greeting = params.name?.trim() ? `${params.name.trim()}, ` : "";
+  const text =
+    params.locale === "en"
+      ? `${greeting}Monana team replied to your message:\n\n${params.reply}\n\nView it on the app: /support`
+      : `${greeting}Timu ya Monana imejibu ujumbe wako:\n\n${params.reply}\n\nAngalia kwenye app: /support`;
+  return sendMessage(params.phone, text);
 }
 
 // ——— Customer alerts ———
@@ -334,7 +454,7 @@ export async function notifyRestaurantMembershipSlotOpen(params: {
   try {
     const res = await fetch(`${BOT_URL}/membership-reminder`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: botHeaders(),
       body: JSON.stringify({
         phone: params.phone,
         text,

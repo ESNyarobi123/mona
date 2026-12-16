@@ -66,7 +66,7 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
     botWhatsappNumber:
       botDb ?? process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "",
     lipaNamba: lipaDb ?? process.env.LIPA_NAMBA ?? "",
-    lipaNambaName: lipaNameDb ?? process.env.LIPA_NAMBA_NAME ?? "MONANA",
+    lipaNambaName: lipaNameDb ?? process.env.LIPA_NAMBA_NAME ?? "LOCKWOOD",
     snippeApiKey,
     snippeWebhookSecret,
     paymentProvider: snippeApiKey ? "SNIPPE" : "MANUAL",
@@ -93,8 +93,45 @@ export async function syncBotWhatsappNumber(phone: string | null | undefined): P
 export async function getAdminWhatsappNumber(): Promise<string | null> {
   const s = await getPlatformSettings();
   const phone = s.adminWhatsappNumber?.trim();
-  if (!phone || phone.includes("XXXX")) return null;
+  if (!isUsableWhatsappNumber(phone)) return null;
   return normalizeTanzaniaPhone(phone);
+}
+
+/** A number the alerts can actually use: present, not a placeholder, normalizable MSISDN. */
+export function isUsableWhatsappNumber(phone: string | null | undefined): boolean {
+  const trimmed = phone?.trim() ?? "";
+  if (!trimmed || trimmed.includes("XXXX")) return false;
+  return normalizeTanzaniaPhone(trimmed).length >= 12;
+}
+
+/** Where the admin number comes from — surfaced to the admin UI as a warning. */
+export async function getAdminWhatsappStatus(): Promise<{
+  configured: boolean;
+  source: "db" | "env" | "none";
+}> {
+  const dbValue = await getDbValue(SETTING_KEYS.ADMIN_WHATSAPP);
+  if (isUsableWhatsappNumber(dbValue)) return { configured: true, source: "db" };
+  const envValue = process.env.ADMIN_WHATSAPP_NUMBER?.trim() ?? "";
+  if (isUsableWhatsappNumber(envValue)) return { configured: true, source: "env" };
+  return { configured: false, source: "none" };
+}
+
+/**
+ * Env ADMIN_WHATSAPP_NUMBER → SystemSetting on first use, so the number becomes
+ * visible and editable at /admin/whatsapp (DB value wins once it exists).
+ */
+export async function syncAdminWhatsappNumber(): Promise<void> {
+  const current = await getDbValue(SETTING_KEYS.ADMIN_WHATSAPP);
+  if (isUsableWhatsappNumber(current)) return;
+  const envValue = process.env.ADMIN_WHATSAPP_NUMBER?.trim() ?? "";
+  if (!isUsableWhatsappNumber(envValue)) return;
+  const normalized = normalizeTanzaniaPhone(envValue);
+  await prisma.systemSetting.upsert({
+    where: { key: SETTING_KEYS.ADMIN_WHATSAPP },
+    create: { key: SETTING_KEYS.ADMIN_WHATSAPP, value: normalized },
+    update: { value: normalized },
+  });
+  console.log("[settings] ADMIN_WHATSAPP_NUMBER (env) imenakiliwa kwenye SystemSetting");
 }
 
 export async function updatePlatformSettings(input: {

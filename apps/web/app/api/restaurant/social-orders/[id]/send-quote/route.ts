@@ -13,7 +13,19 @@ export function POST(req: Request, ctx: Ctx) {
     const { id } = await ctx.params;
     const input = await parseBody(req, sendSocialOrderQuoteSchema);
 
-    const result = await sendSocialOrderQuote(id, input.quotedPrice, input.adminNote);
+    let quotedPrice: number;
+    let itemized: { itemsCost: number; surcharge: number; deliveryFee: number } | null = null;
+    if (input.itemsCost !== undefined) {
+      const itemsCost = Number(input.itemsCost);
+      const surcharge = Number(input.surcharge ?? 0);
+      const deliveryFee = Number(input.deliveryFee ?? 0);
+      quotedPrice = itemsCost + surcharge + deliveryFee;
+      itemized = { itemsCost, surcharge, deliveryFee };
+    } else {
+      quotedPrice = Number(input.quotedPrice);
+    }
+
+    const result = await sendSocialOrderQuote(id, quotedPrice, input.adminNote, itemized);
 
     const phone = result.socialOrder.user?.phone;
     if (phone) {
@@ -23,6 +35,9 @@ export function POST(req: Request, ctx: Ctx) {
         quotedPrice: result.quotedPrice,
         payUrl: result.payUrl,
         locale: result.socialOrder.user?.locale,
+        itemsCost: result.itemsCost,
+        surcharge: result.surcharge,
+        deliveryFee: result.deliveryFee,
       });
     }
 
@@ -31,6 +46,9 @@ export function POST(req: Request, ctx: Ctx) {
       payUrl: result.payUrl,
       payPath: result.payPath,
       priceLabel: result.priceLabel,
+      itemsCost: result.itemsCost,
+      surcharge: result.surcharge,
+      deliveryFee: result.deliveryFee,
     });
   });
 }
