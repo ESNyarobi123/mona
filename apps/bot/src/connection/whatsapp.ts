@@ -165,6 +165,21 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
           return;
         }
 
+        // QR-wait expiry: while the number is still unregistered, WhatsApp times
+        // the QR out (~2.5 min). That is expected, not a failure — reconnect at a
+        // fixed short delay without growing the backoff, so a fresh, scannable QR
+        // is nearly always available on /admin/whatsapp. Backoff keeps its normal
+        // behaviour for genuine network failures and after a successful link.
+        const registered = Boolean(sock?.authState?.creds?.registered);
+        if (code === DisconnectReason.timedOut && !registered) {
+          reconnectAttempts = 0;
+          console.log(
+            "[bot] QR imepitia muda (bado hujalink) — inatengeneza QR mpya sasa hivi"
+          );
+          scheduleReconnect(false, TRANSIENT_BASE_MS);
+          return;
+        }
+
         if (permanent) {
           console.error(
             "[bot] WhatsApp imefunga session moja kwa moja (loggedOut/badSession/forbidden) — " +
