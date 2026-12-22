@@ -262,8 +262,17 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
       console.log(`[bot] messages.upsert type=${type} count=${messages.length}`);
-      if (type !== "notify" || !sock) return;
+      if (!sock) return;
+      if (type !== "notify" && type !== "append") return;
+      // append = backlog (e.g. sent while the bot was restarting). Recent
+      // backlog is real customer traffic — handle it; very old backlog
+      // (fresh history syncs) is stale and skipped.
+      const minTs = Date.now() / 1000 - 10 * 60;
       for (const m of messages) {
+        if (type === "append" && Number(m.messageTimestamp) < minTs) {
+          console.log(`[bot] append backlog too old, skipped: ${m.key.remoteJid}`);
+          continue;
+        }
         console.log(
           `[bot] upsert msg: fromMe=${m.key.fromMe} from=${m.key.remoteJid} hasMsg=${Boolean(m.message)}`
         );
