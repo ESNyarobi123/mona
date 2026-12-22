@@ -261,8 +261,12 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
     });
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      console.log(`[bot] messages.upsert type=${type} count=${messages.length}`);
       if (type !== "notify" || !sock) return;
       for (const m of messages) {
+        console.log(
+          `[bot] upsert msg: fromMe=${m.key.fromMe} from=${m.key.remoteJid} hasMsg=${Boolean(m.message)}`
+        );
         if (!m.message || m.key.fromMe) continue;
         const from = m.key.remoteJid ?? "";
         if (from.endsWith("@g.us")) continue;
