@@ -268,7 +268,13 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
         if (from.endsWith("@g.us")) continue;
         const text =
           m.message.conversation ?? m.message.extendedTextMessage?.text ?? "";
-        if (!text) continue;
+        if (!text) {
+          // Reactions, stickers, media — invisible in logs until now; log the
+          // type so "the user says they sent something" cases are diagnosable.
+          const kind = Object.keys(m.message)[0] ?? "unknown";
+          console.log(`[bot] msg without text from ${from} (${kind}) — skipped`);
+          continue;
+        }
 
         const phone = extractPhoneFromMessage(m as WAMessage, phoneForLid);
         if (phone && lidUser(from)) {
