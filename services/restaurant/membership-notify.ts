@@ -32,7 +32,9 @@ async function writeOpenState(eatDate: string, openSlots: MealSlot[]) {
   });
 }
 
-async function getNewlyOpenedSlots(now = new Date()): Promise<MealSlot[]> {
+async function getOpenSlotDiff(
+  now = new Date()
+): Promise<{ newlyOpened: MealSlot[]; currentlyOpen: MealSlot[]; eatDate: string }> {
   const windows = await getMealSlotWindows();
   const currentlyOpen = windows.filter((w) => isSlotOpen(w, now)).map((w) => w.slot);
   const eatDate = getEatDateString(now);
@@ -40,9 +42,7 @@ async function getNewlyOpenedSlots(now = new Date()): Promise<MealSlot[]> {
   const prev = await readOpenState();
   const prevOpen = prev.eatDate === eatDate ? prev.openSlots : [];
   const newlyOpened = currentlyOpen.filter((s) => !prevOpen.includes(s));
-
-  await writeOpenState(eatDate, currentlyOpen);
-  return newlyOpened;
+  return { newlyOpened, currentlyOpen, eatDate };
 }
 
 function formatMenuLines(
@@ -59,13 +59,18 @@ function formatMenuLines(
 }
 
 export async function processRestaurantSlotReminders(now = new Date()) {
-  const newlyOpened = await getNewlyOpenedSlots(now);
+  const { newlyOpened, currentlyOpen, eatDate } = await getOpenSlotDiff(now);
   if (!newlyOpened.length) {
+    // Nothing newly opened — keep the per-day state fresh (cheap, idempotent).
+    await writeOpenState(eatDate, currentlyOpen);
     return { notified: 0, slots: [] as MealSlot[] };
   }
 
-  const eatDate = getEatDateString(now);
   let notified = 0;
+  // Slots where at least one member has NOT yet received today's reminder stay
+  // unmarked in the open-state, so the next cron run (every 2 min) retries only
+  // the members still missing a reminder log.
+  const retrySlots = new Set<MealSlot>();
 
   for (const slot of newlyOpened) {
     const items = await prisma.menuItem.findMany({
@@ -82,11 +87,17 @@ export async function processRestaurantSlotReminders(now = new Date()) {
       include: { user: { select: { id: true, phone: true, locale: true } } },
     });
 
+    if (subs.length === 0) continue; // no members for this slot — nothing to retry
+
+    let successes = 0;
     for (const sub of subs) {
       const already = await prisma.restaurantSlotReminderLog.findUnique({
         where: { userId_slot_eatDate: { userId: sub.userId, slot, eatDate } },
       });
-      if (already) continue;
+      if (already) {
+        successes += 1; // already delivered on an earlier attempt today
+        continue;
+      }
 
       const locale = sub.user.locale === "sw" ? "sw" : "en";
       const menuLines =
@@ -116,10 +127,19 @@ export async function processRestaurantSlotReminders(now = new Date()) {
         await prisma.restaurantSlotReminderLog.create({
           data: { userId: sub.userId, slot, eatDate },
         });
+        successes += 1;
         notified += 1;
       }
     }
+
+    if (successes < subs.length) retrySlots.add(slot);
   }
+
+  // Persist the open-state WITHOUT slots that still have pending members — those
+  // slots remain "newly opened" for the next cron run, which retries only the
+  // members without a reminder log. Once everyone is served (or the window
+  // closes), the slot is marked processed as usual.
+  await writeOpenState(eatDate, currentlyOpen.filter((s) => !retrySlots.has(s)));
 
   return { notified, slots: newlyOpened };
 }
