@@ -61,6 +61,11 @@ export type SessionData = {
   mealSlot?: "BREAKFAST" | "LUNCH" | "DINNER";
   groceryProducts?: { id: string; name: string; price: string; unit?: string; inStock?: boolean }[];
   menuItems?: { id: string; name: string; price: string; unit?: string }[];
+  /** Full (unfiltered) lists kept while a name search narrows the shown list. */
+  allGroceryProducts?: { id: string; name: string; price: string; unit?: string; inStock?: boolean }[];
+  allMenuItems?: { id: string; name: string; price: string; unit?: string }[];
+  /** Active product-search text in CHOOSING (cleared when the list is restored). */
+  searchQuery?: string;
   cart: CartLine[];
   membershipPlan?: "WEEKLY" | "MONTHLY";
   membershipMode?: boolean;

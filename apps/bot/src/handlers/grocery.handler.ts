@@ -460,8 +460,8 @@ function renderProductList(
   const head = header ?? msg(phone, "groceryOnDemandHeader");
   const prompt =
     locale === "sw"
-      ? "👉 Andika *namba* kuongeza · *maliza* ukimaliza"
-      : "👉 Reply with a *number* to add · *done* when finished";
+      ? "👉 Andika *namba* kuongeza · andika *jina* kutafuta · *maliza* ukimaliza"
+      : "👉 Reply with a *number* to add · type a *name* to search · *done* when finished";
   const oosLabel = locale === "sw" ? " (imeisha)" : " (out of stock)";
   return `${head}\n${numberedList(
     products.map((p) => {

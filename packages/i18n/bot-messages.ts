@@ -7,6 +7,9 @@ export type BotMessageKey =
   | "chooseAgain"
   | "emptyCatalog"
   | "askMoreOrDone"
+  | "searchResults"
+  | "searchNoResults"
+  | "searchAllBack"
   | "emptyCart"
   | "askAddress"
   | "paid"
@@ -126,7 +129,12 @@ const EN: Record<BotMessageKey, string> = {
   welcomeTitle: "👋 Welcome to *Monana*!",
   chooseAgain: "Reply with a number, or type *menu* to see options.",
   emptyCatalog: "Sorry, nothing is available right now.",
-  askMoreOrDone: "Reply with an item *number* to add it.\nType *done* when finished. ✅",
+  askMoreOrDone: "Reply with an item *number* to add it.\nType a *name* to search. 🔎\nType *done* when finished. ✅",
+  searchResults:
+    '🔎 {n} result(s) for "{q}" — reply with a *number* to add, or *zote* for the full list.',
+  searchNoResults:
+    '🔎 Nothing matching "{q}".\nType another *name* to search, a *number* to add, or *zote* to see everything.',
+  searchAllBack: "📋 Full list again — reply with a *number* to add.",
   emptyCart: "Your cart is empty. Add an item first.",
   askAddress: "📍 Where should we deliver?\nSend your address (area / street).",
   paid: "🎉 Thank you! We got your payment.\nWe'll confirm shortly and update you. ✅",
@@ -299,7 +307,11 @@ const SW: Record<BotMessageKey, string> = {
   welcomeTitle: "👋 Karibu *Monana*!",
   chooseAgain: "Andika namba, au *menu* kuona chaguo.",
   emptyCatalog: "Samahani, hakuna bidhaa kwa sasa.",
-  askMoreOrDone: "Andika *namba* ya bidhaa kuiweka kikapuni.\nUkimaliza, andika *maliza* ✅",
+  askMoreOrDone: "Andika *namba* ya bidhaa kuiweka kikapuni.\nAndika *jina* kutafuta. 🔎\nUkimaliza, andika *maliza* ✅",
+  searchResults: '🔎 Matokeo {n} ya "{q}" — jibu *namba* kuongeza, au *zote* kuona orodha kamili.',
+  searchNoResults:
+    '🔎 Hakuna kibando na "{q}".\nAndika *jina* lingine kutafuta, *namba* kuongeza, au *zote* kuona vyote.',
+  searchAllBack: "📋 Orodha kamili tena — jibu *namba* kuongeza.",
   emptyCart: "Kikapu ni tupu. Chagua bidhaa kwanza.",
   askAddress: "📍 Tunakuletea wapi?\nTuma anwani yako (eneo / mtaa).",
   paid: "🎉 Asante! Tumepokea malipo yako.\nTutathibitisha na kukujulisha hivi punde. ✅",

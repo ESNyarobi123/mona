@@ -301,8 +301,12 @@ async function handlePayPhoneChoice(phone: string, text: string, reply: Reply) {
     return startPaymentWithPayerPhone(phone, payer, reply);
   }
 
-  // "1" (or anything else) — default: pay with this WhatsApp number.
-  return startPaymentWithPayerPhone(phone, phone, reply);
+  // Explicit "1" only — a stray word (e.g. "sawa") must never silently fire a
+  // USSD push to the customer's own number; re-ask instead.
+  if (lower === "1") {
+    return startPaymentWithPayerPhone(phone, phone, reply);
+  }
+  return reply(botMessage(locale, "payChoosePhone", { phone }));
 }
 
 /** ASK_PAY_PHONE: expecting a Tanzanian phone number. */
@@ -739,7 +743,8 @@ async function handleChoosing(phone: string, input: string, reply: Reply) {
   }
 
   const match = input.match(/^(\d+)(?:\s*x?\s*(\d+(?:\.\d+)?))?$/);
-  if (!match) return reply(withBack(phone, msg(phone, "askMoreOrDone")));
+  // Not a number → treat as a product-name search (or "*zote*" to show all).
+  if (!match) return handleProductSearch(phone, input, reply);
 
   const index = Number(match[1]) - 1;
   const qty = match[2] ? Number(match[2]) : 1;
@@ -780,6 +785,78 @@ async function handleChoosing(phone: string, input: string, reply: Reply) {
       item: `${formatQuantity(qty, unit, locale)} ${item.name}`,
     })}\n\n${cartSummary(cart, locale)}\n\n${msg(phone, "askMoreOrDone")}`
   );
+}
+
+/** Keywords that restore the full (unfiltered) list after a name search. */
+const SHOW_ALL_KEYWORDS = ["zote", "all", "onyesha zote", "show all"];
+
+/**
+ * Product search inside CHOOSING: text that is not a number filters the list
+ * by name, so the customer can type a dish/product name instead of scrolling
+ * a long numbered list (food windows, grocery, and the subscription basket
+ * all share this one flow). Searches always run against the FULL list, so
+ * narrowing and widening both work; "*zote*" restores everything. Numbers
+ * then map to the currently shown (filtered) list.
+ */
+async function handleProductSearch(phone: string, query: string, reply: Reply) {
+  const session = getSession(phone);
+  const locale = sessionLocale(phone);
+  const isGrocery = session.data.module === "GROCERY";
+  const fullList =
+    (isGrocery ? session.data.allGroceryProducts : session.data.allMenuItems) ??
+    (isGrocery ? session.data.groceryProducts : session.data.menuItems) ??
+    [];
+  if (!fullList.length) return reply(msg(phone, "askMoreOrDone"));
+
+  if (SHOW_ALL_KEYWORDS.includes(query)) {
+    if (isGrocery) {
+      patchSession(phone, "CHOOSING", {
+        groceryProducts: fullList,
+        allGroceryProducts: undefined,
+        searchQuery: undefined,
+      });
+    } else {
+      patchSession(phone, "CHOOSING", {
+        menuItems: fullList,
+        allMenuItems: undefined,
+        searchQuery: undefined,
+      });
+    }
+    return reply(
+      `${botMessage(locale, "searchAllBack")}\n\n${renderProductList(fullList, locale, listHeader(isGrocery, locale))}`
+    );
+  }
+
+  if (query.length < 2) return reply(withBack(phone, msg(phone, "askMoreOrDone")));
+
+  const q = query.toLowerCase();
+  const matches = fullList.filter((p) => p.name.toLowerCase().includes(q));
+  if (!matches.length) {
+    return reply(withBack(phone, botMessage(locale, "searchNoResults", { q: query })));
+  }
+  if (isGrocery) {
+    patchSession(phone, "CHOOSING", {
+      groceryProducts: matches,
+      allGroceryProducts: fullList,
+      searchQuery: query,
+    });
+  } else {
+    patchSession(phone, "CHOOSING", {
+      menuItems: matches,
+      allMenuItems: fullList,
+      searchQuery: query,
+    });
+  }
+  return reply(
+    `${botMessage(locale, "searchResults", { q: query, n: String(matches.length) })}\n\n${renderProductList(matches, locale, listHeader(isGrocery, locale))}`
+  );
+}
+
+/** Heading for a re-rendered list after search (grocery keeps its default header). */
+function listHeader(isGrocery: boolean, locale: AppLocale): string | undefined {
+  if (isGrocery) return undefined;
+  const { title, emoji } = moduleLabel("RESTAURANT", locale);
+  return `${emoji} *${title}*`;
 }
 
 async function handleGroceryDelivery(phone: string, input: string, reply: Reply) {
@@ -1005,8 +1082,8 @@ function renderProductList(
   const head = header ?? `${emoji} *${title}*`;
   const prompt =
     locale === "sw"
-      ? "👉 Andika *namba* kuongeza · *maliza* ukimaliza"
-      : "👉 Reply with a *number* to add · *done* when finished";
+      ? "👉 Andika *namba* kuongeza · andika *jina* kutafuta · *maliza* ukimaliza"
+      : "👉 Reply with a *number* to add · type a *name* to search · *done* when finished";
   const oosLabel = locale === "sw" ? " (imeisha)" : " (out of stock)";
   return `${head}\n${numberedList(
     products.map((p) => {
