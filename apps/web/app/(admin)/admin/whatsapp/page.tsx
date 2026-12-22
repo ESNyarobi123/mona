@@ -66,6 +66,10 @@ export default function AdminWhatsAppPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState<string | null>(null);
+  const [pairPhone, setPairPhone] = useState("");
+  const [pairCode, setPairCode] = useState<string | null>(null);
+  const [pairing, setPairing] = useState(false);
+  const [pairError, setPairError] = useState("");
 
   const applyPayload = useCallback(async (data: SettingsPayload, syncForm: boolean) => {
     setPayload(data);
@@ -78,6 +82,8 @@ export default function AdminWhatsAppPage() {
       });
       setFormDirty(false);
     }
+    // Prefill the pairing phone with the bot's number (user can override)
+    setPairPhone((p) => p || data.settings.botWhatsappNumber || "");
 
     if (data.bot.status?.needsQr || data.bot.status?.state === "qr") {
       const qr = await apiGet<{ dataUrl: string | null }>("/api/admin/whatsapp/qr");
@@ -147,6 +153,27 @@ export default function AdminWhatsAppPage() {
       alert(err instanceof Error ? err.message : t("error"));
     } finally {
       setTesting(null);
+    }
+  }
+
+  async function getPairingCode() {
+    setPairing(true);
+    setPairError("");
+    setPairCode(null);
+    try {
+      const res = await apiPost<{ code: string | null; message?: string }>(
+        "/api/admin/whatsapp/pair",
+        { phone: pairPhone.trim() },
+      );
+      if (res?.code) {
+        setPairCode(res.code);
+      } else {
+        setPairError(res?.message ?? t("pairingCodeFailed"));
+      }
+    } catch (err) {
+      setPairError(err instanceof Error ? err.message : t("pairingCodeFailed"));
+    } finally {
+      setPairing(false);
     }
   }
 
@@ -295,6 +322,35 @@ export default function AdminWhatsAppPage() {
           </div>
         </AdminPanel>
       </div>
+
+      <AdminPanel title={t("pairingCodeTitle")}>
+        <p className="admin-wa-panel-note">{t("pairingCodeIntro")}</p>
+        <div className="admin-secret-row">
+          <input
+            className="admin-crud-form__input"
+            value={pairPhone}
+            onChange={(e) => setPairPhone(e.target.value)}
+            placeholder="2557XXXXXXXX"
+            inputMode="tel"
+            aria-label={t("pairingCodePhoneLabel")}
+          />
+          <button
+            type="button"
+            className="admin-btn secondary sm"
+            disabled={pairing || !pairPhone.trim()}
+            onClick={() => void getPairingCode()}
+          >
+            {pairing ? t("sending") : t("pairingCodeGet")}
+          </button>
+        </div>
+        {pairCode ? (
+          <div className="admin-pair-code" data-testid="pairing-code">
+            <span className="admin-pair-code__code">{pairCode}</span>
+            <p className="admin-pair-code__hint">{t("pairingCodeHint")}</p>
+          </div>
+        ) : null}
+        {pairError ? <p className="admin-error">{pairError}</p> : null}
+      </AdminPanel>
 
       <AdminPanel title={t("settingsAdminLipa")}>
         <form className="admin-crud-form admin-crud-form--grid admin-wa-settings" onSubmit={saveSettings}>

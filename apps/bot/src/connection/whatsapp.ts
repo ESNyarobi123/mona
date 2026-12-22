@@ -250,6 +250,24 @@ export async function sendText(phone: string, text: string): Promise<void> {
 }
 
 /**
+ * Phone-number pairing: request an 8-character code the admin types into
+ * WhatsApp → Linked devices → "Link with phone number instead". Avoids the
+ * QR camera race entirely — the code stays valid ~1 minute and is typed,
+ * not scanned. Requires an open, unregistered socket (QR state).
+ */
+export async function requestPairCode(phone: string): Promise<string> {
+  if (!sock) throw new Error("Bot bado inaungana — jaribu tena baada ya sekunde 10");
+  if (sock.authState?.creds?.registered || sock.user) {
+    throw new Error("Tayari imeunganishwa — hakuna haja ya kuunganisha tena");
+  }
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 9) throw new Error("Namba ya simu si sahihi");
+  const code = await sock.requestPairingCode(digits);
+  if (!code) throw new Error("Hakuna code — socket bado haiwo tayari, jaribu tena");
+  return code;
+}
+
+/**
  * Send an image (e.g. payment QR) from a data URL. Caption is optional.
  * Throws if the socket is not connected so callers can fall back to text.
  */

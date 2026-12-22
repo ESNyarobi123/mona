@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import QRCode from "qrcode";
-import { sendText } from "./connection/whatsapp";
+import { sendText, requestPairCode } from "./connection/whatsapp";
 import { getBotState } from "./connection/bot-state";
 import { patchSession } from "./services/session.service";
 
@@ -52,6 +52,24 @@ export function startHttpServer(port = Number(process.env.BOT_PORT ?? 4000)) {
     } catch (err) {
       const message = err instanceof Error ? err.message : "QR imeshindwa";
       res.status(500).json({ success: false, error: message });
+    }
+  });
+
+  /**
+   * Phone-number pairing (mbadala wa QR): admin anaweka namba ya WhatsApp,
+   * bot inampa code ya herufi 8 anayoiweka kwenye simu — bila camera race.
+   */
+  app.post("/pair", requireSharedSecret, async (req: Request, res: Response) => {
+    const { phone } = req.body ?? {};
+    if (!phone) {
+      return res.status(400).json({ success: false, error: "phone inahitajika" });
+    }
+    try {
+      const code = await requestPairCode(String(phone));
+      res.json({ success: true, data: { code } });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "imeshindikana";
+      res.status(503).json({ success: false, error: message });
     }
   });
 

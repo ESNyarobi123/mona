@@ -583,6 +583,19 @@ export const ADMIN_MESSAGES = {
   waitingQr: { en: "Waiting for QR… (auto-refresh every 8s)", sw: "Subiri QR… (refresh baada ya sekunde 8)" },
   startBotFirst: { en: "Start the bot first", sw: "Washa bot kwanza" },
 
+  pairingCodeTitle: { en: "Link without scanning (pairing code)", sw: "Unganisha bila kuscan QR (pairing code)" },
+  pairingCodeIntro: {
+    en: "If scanning the QR keeps failing, enter the bot's phone number to get an 8-character code, then use WhatsApp → Linked devices → Link with phone number instead.",
+    sw: "Kama kuscan QR kunashindikana mara kwa mara, weka namba ya simu ya bot upate code ya herufi 8, kisha tumia WhatsApp → Vifungo vilivyounganishwa → Unganisha kwa namba ya simu.",
+  },
+  pairingCodePhoneLabel: { en: "Bot WhatsApp number", sw: "Namba ya WhatsApp ya bot" },
+  pairingCodeGet: { en: "Get pairing code", sw: "Pata pairing code" },
+  pairingCodeHint: {
+    en: "On the bot's phone: WhatsApp → Linked devices → Link with phone number instead → enter this code within ~2 minutes.",
+    sw: "Kwenye simu ya bot: WhatsApp → Vifungo vilivyounganishwa → Unganisha kwa namba ya simu → weka code hii ndani ya dakika ~2.",
+  },
+  pairingCodeFailed: { en: "Could not get a pairing code — try again", sw: "Imeshindikana kupata pairing code — jaribu tena" },
+
   settingsAdminLipa: { en: "Admin & Payment gateway", sw: "Mipangilio — Admin & Malipo" },
   adminNumberLabel: { en: "Admin number (order/payment alerts)", sw: "Namba ya Admin (arifa za oda/malipo)" },
   adminNumberMissing: {

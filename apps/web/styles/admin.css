@@ -3770,6 +3770,30 @@ a.admin-insight-chip:hover {
   line-height: 1.45;
 }
 
+.admin-pair-code {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--admin-surface-2, #f8fafc);
+}
+
+.admin-pair-code__code {
+  display: block;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  font-family: var(--font-mono, monospace);
+  color: var(--admin-accent, #16a34a);
+}
+
+.admin-pair-code__hint {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--admin-muted);
+  line-height: 1.45;
+}
+
 .admin-wa-qr__empty {
   display: flex;
   flex-direction: column;
