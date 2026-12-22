@@ -11,7 +11,7 @@
     "@monana/i18n": "*",
     "@monana/utils": "*",
     "@hapi/boom": "^9.1.4",
-    "baileys": "^6.7.23",
+    "baileys": "^7.3.0",
     "express": "^5.2.1",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4",
