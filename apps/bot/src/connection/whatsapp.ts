@@ -11,8 +11,15 @@ import { Boom } from "@hapi/boom";
 import qrcode from "qrcode-terminal";
 import { botMessage } from "@monana/i18n";
 import type { WAMessage } from "baileys";
-import { extractPhoneFromMessage } from "../utils/phone";
+import { extractPhoneFromMessage, parseProvidedPhone } from "../utils/phone";
 import { sessionLocale } from "../services/session.service";
+import {
+  isAwaitingPhone,
+  lidUser,
+  markAwaitingPhone,
+  phoneForLid,
+  registerLidPair,
+} from "./lid-registry";
 import { setBotState, setConnectedJid, setLatestQr } from "./bot-state";
 
 export type IncomingMessage = {
@@ -87,6 +94,7 @@ function teardownSocket(): void {
   try {
     sock.ev.removeAllListeners("connection.update");
     sock.ev.removeAllListeners("messages.upsert");
+    sock.ev.removeAllListeners("lid-mapping.update");
     sock.ev.removeAllListeners("creds.update");
     sock.end(undefined);
   } catch {
@@ -115,6 +123,50 @@ function scheduleReconnect(clearSession: boolean, delayMs = TRANSIENT_BASE_MS): 
       }
     })();
   }, delayMs);
+}
+
+/**
+ * Incoming @lid we cannot yet map to a phone number. WhatsApp accepts sends to
+ * the raw @lid JID, so we reply directly: first message gets the onboarding
+ * prompt asking for their phone number; the number reply is verified, stored
+ * in the lid-registry, and the sender is handed to the normal flow ("menu").
+ */
+async function handleUnresolvedLid(from: string, rawText: string): Promise<void> {
+  if (!sock) return;
+  const reply = async (text: string) => {
+    await sock!.sendMessage(from, { text });
+  };
+  const locale = "sw"; // locale unknown until the phone resolves; market default
+
+  if (!isAwaitingPhone(from)) {
+    markAwaitingPhone(from);
+    console.log(`[bot] unknown lid ${from} — asking for phone number (onboarding)`);
+    await reply(botMessage(locale, "lidAskPhone"));
+    return;
+  }
+
+  const phone = parseProvidedPhone(rawText);
+  if (!phone) {
+    await reply(botMessage(locale, "lidPhoneInvalid"));
+    return;
+  }
+
+  registerLidPair(phone, from);
+  console.log(`[bot] lid ${from} resolved to ${phone} — opening main menu`);
+  await reply(botMessage(locale, "lidPhoneLinked", { phone }));
+
+  try {
+    if (messageHandler) {
+      await messageHandler({ from, phone, text: "menu" }, reply);
+    }
+  } catch (err) {
+    console.error(`[bot] handler crashed for ${phone}:`, err);
+    try {
+      await reply(botMessage(locale, "errorGeneric"));
+    } catch (replyErr) {
+      console.error("[bot] could not deliver error fallback message:", replyErr);
+    }
+  }
 }
 
 async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
@@ -192,6 +244,19 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
         reconnectAttempts = 0;
         setConnectedJid(sock?.user?.id ?? null);
         console.log("[bot] connected to WhatsApp ✅", sock?.user?.id);
+        // Learn our own LID mapping so outgoing routing matches incoming.
+        const selfLid = (sock?.user as { lid?: string } | undefined)?.lid;
+        if (selfLid && sock?.user?.id) {
+          registerLidPair(sock.user.id.split("@")[0], selfLid);
+        }
+      }
+    });
+
+    // Baileys learns LID↔phone pairs from history sync and chat migrations —
+    // feed every pair it announces into our registry.
+    sock.ev.on("lid-mapping.update", (mapping) => {
+      if (mapping?.lid && mapping?.pn) {
+        registerLidPair(mapping.pn, mapping.lid);
       }
     });
 
@@ -205,9 +270,14 @@ async function connectWhatsApp(onMessage: MessageHandler): Promise<WASocket> {
           m.message.conversation ?? m.message.extendedTextMessage?.text ?? "";
         if (!text) continue;
 
-        const phone = extractPhoneFromMessage(m as WAMessage);
+        const phone = extractPhoneFromMessage(m as WAMessage, phoneForLid);
+        if (phone && lidUser(from)) {
+          // Resolved under an @lid JID — reinforce the learned mapping.
+          registerLidPair(phone, from);
+        }
         if (!phone) {
-          console.warn("[bot] skipped message — could not resolve phone from", from);
+          // Unresolvable @lid: onboarding — reply directly to the LID JID.
+          await handleUnresolvedLid(from, text);
           continue;
         }
         console.log(`[bot] msg from ${phone}: ${text.trim().slice(0, 40)}`);
@@ -246,7 +316,20 @@ export async function sendText(phone: string, text: string): Promise<void> {
   if (!sock) throw new Error("WhatsApp socket haijawa tayari");
   const st = sock.user;
   if (!st) throw new Error("WhatsApp haijaunganishwa — skani QR kwanza");
-  await sock.sendMessage(toJid(phone), { text });
+  const result = await sock.sendMessage(toJid(phone), { text });
+  learnLidFromSendResult(phone, result);
+}
+
+/**
+ * WhatsApp often echoes the recipient's @lid JID in the send result key even
+ * though we addressed a @s.whatsapp.net JID — that echo is the most reliable
+ * source of LID↔phone pairs, so capture it on every send.
+ */
+function learnLidFromSendResult(phone: string, result: unknown): void {
+  const jid = (result as { key?: { remoteJid?: string } } | undefined)?.key?.remoteJid;
+  if (jid?.endsWith("@lid")) {
+    registerLidPair(phone, jid);
+  }
 }
 
 /**
@@ -279,7 +362,8 @@ export async function sendImageDataUrl(
   if (!sock?.user) throw new Error("WhatsApp haijaunganishwa");
   const base64 = dataUrl.replace(/^data:image\/\w+;base64,/, "");
   const buffer = Buffer.from(base64, "base64");
-  await sock.sendMessage(toJid(phone), { image: buffer, caption });
+  const result = await sock.sendMessage(toJid(phone), { image: buffer, caption });
+  learnLidFromSendResult(phone, result);
 }
 
 export async function startWhatsApp(onMessage: MessageHandler): Promise<WASocket> {

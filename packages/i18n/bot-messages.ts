@@ -120,6 +120,9 @@ export type BotMessageKey =
   | "payChoosePhone"
   | "payAskPhone"
   | "payPhoneInvalid"
+  | "lidAskPhone"
+  | "lidPhoneInvalid"
+  | "lidPhoneLinked"
   | "paymentCancelled";
 
 const EN: Record<BotMessageKey, string> = {
@@ -296,6 +299,15 @@ const EN: Record<BotMessageKey, string> = {
     "↩️ _Type *0* or *menu* to stop the payment and go back_",
   payPhoneInvalid:
     "❌ That phone number is not valid.\nSend a Tanzanian number, e.g. *0712 345 678* or *255712345678*.",
+  lidAskPhone:
+    "👋 Welcome to *Monana*!\n" +
+    "WhatsApp now hides phone numbers in chats, so please send your phone number " +
+    "(e.g. *0712 345 678*) so we can verify who you are and get you started. Thanks!",
+  lidPhoneInvalid:
+    "❌ That phone number is not valid.\nSend a Tanzanian number, e.g. *0712 345 678* or *255712345678*.",
+  lidPhoneLinked:
+    "✅ Thanks! Your number *{phone}* is verified — welcome to Monana. 💚\n" +
+    "Type *menu* to see all services.",
   paymentCancelled:
     "✅ Payment stopped. Your order is saved — type *lipa* to pay later, or *menu* to keep browsing.",
 };
@@ -473,6 +485,15 @@ const SW: Record<BotMessageKey, string> = {
     "↩️ _Andika *0* au *menyu* kusimamisha malipo na kurudi_",
   payPhoneInvalid:
     "❌ Namba ya simu si sahihi.\nTuma namba ya Tanzania, mf. *0712 345 678* au *255712345678*.",
+  lidAskPhone:
+    "👋 Karibu *Monana*!\n" +
+    "WhatsApp sasa inaficha namba za simu kwenye chat, hivyo tuma namba yako ya simu " +
+    "(mf. *0712 345 678*) ili tuhakiki ni nani wewe na uanze kutumia huduma. Asante!",
+  lidPhoneInvalid:
+    "❌ Namba ya simu si sahihi.\nTuma namba ya Tanzania, mf. *0712 345 678* au *255712345678*.",
+  lidPhoneLinked:
+    "✅ Asante! Tumehakiki namba yako *{phone}* — karibu Monana. 💚\n" +
+    "Andika *menyu* kuona huduma zote.",
   paymentCancelled:
     "✅ Malipo yamesimamishwa. Oda yako imehifadhiwa — andika *lipa* kulipa baadaye, au *menyu* kuendelea kutumia huduma nyingine.",
 };
