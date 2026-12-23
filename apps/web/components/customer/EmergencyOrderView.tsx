@@ -46,6 +46,7 @@ export function EmergencyOrderView() {
   const router = useRouter();
   const { locale, t } = useAppLocale();
   const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [query, setQuery] = useState("");
   const [qtys, setQtys] = useState<Record<string, number>>({});
   const [fee, setFee] = useState<number | null>(null);
   const [prefillSource, setPrefillSource] = useState<string>("");
@@ -137,6 +138,15 @@ export function EmergencyOrderView() {
         .filter((x): x is { product: StoreProduct; qty: number; total: number } => x !== null),
     [qtys, products]
   );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const base = q
+      ? products.filter((p) => p.name.toLowerCase().includes(q))
+      : [...products];
+    // Selected products float to the top so the current basket stays visible.
+    return base.sort((a, b) => Number((qtys[b.id] ?? 0) > 0) - Number((qtys[a.id] ?? 0) > 0) || a.name.localeCompare(b.name));
+  }, [products, query, qtys]);
 
   const subtotal = lines.reduce((sum, l) => sum + l.total, 0);
   const deliveryFee = quote?.deliveryFee ?? 0;
@@ -268,44 +278,75 @@ export function EmergencyOrderView() {
           {products.length === 0 ? (
             <p className="checkout-empty__note">{t("emergencyEmpty")}</p>
           ) : (
-            <ul className="emergency-lines">
-              {products.map((p) => {
-                const qty = qtys[p.id] ?? 0;
-                return (
-                  <li key={p.id} className={`emergency-line${qty > 0 ? " emergency-line--on" : ""}`}>
-                    <div className="checkout-line__body">
-                      <strong className="checkout-line__name">{p.name}</strong>
-                      <span className="checkout-line__meta">
-                        {formatMoney(Number(p.price))} / {unitLabel(p.unit)}
-                        {p.inStock === false ? " · ⛔" : ""}
-                      </span>
-                    </div>
-                    <div className="emergency-line__qty" data-testid={`emergency-qty-${p.id}`}>
-                      <button
-                        type="button"
-                        aria-label="-"
-                        onClick={() => setQty(p.id, qty - 1)}
-                        disabled={qty <= 0}
-                      >
-                        −
-                      </button>
-                      <span>{qty}</span>
-                      <button
-                        type="button"
-                        aria-label="+"
-                        onClick={() => setQty(p.id, qty + 1)}
-                        disabled={p.inStock === false}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <strong className="checkout-line__total">
-                      {qty > 0 ? formatMoney(Number(p.price) * qty) : ""}
-                    </strong>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <div className="emergency-search">
+                <span className="emergency-search__icon" aria-hidden>
+                  🔍
+                </span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("emergencySearchPlaceholder")}
+                  data-testid="emergency-search"
+                />
+              </div>
+
+              {lines.length > 0 ? (
+                <div className="emergency-selected">
+                  <span className="emergency-selected__title">
+                    🧺 {t("emergencySelectedTitle")} · {itemCount}
+                  </span>
+                <div className="emergency-selected__chips">
+                  {lines.map((l) => (
+                    <span key={l.product.id} className="emergency-chip">
+                      {l.product.name} ×{l.qty}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              ) : null}
+
+              {filtered.length === 0 ? (
+                <p className="checkout-empty__note">{t("emergencySearchNoMatch")}</p>
+              ) : (
+                <ul className="emergency-grid">
+                  {filtered.map((p) => {
+                    const qty = qtys[p.id] ?? 0;
+                    return (
+                      <li key={p.id} className={`emergency-cell${qty > 0 ? " emergency-cell--on" : ""}`}>
+                        <div className="emergency-cell__body">
+                          <strong className="emergency-cell__name">{p.name}</strong>
+                          <span className="emergency-cell__meta">
+                            {formatMoney(Number(p.price))} / {unitLabel(p.unit)}
+                            {p.inStock === false ? " · ⛔" : ""}
+                          </span>
+                        </div>
+                        <div className="emergency-line__qty" data-testid={`emergency-qty-${p.id}`}>
+                          <button
+                            type="button"
+                            aria-label="-"
+                            onClick={() => setQty(p.id, qty - 1)}
+                            disabled={qty <= 0}
+                          >
+                            −
+                          </button>
+                          <span>{qty}</span>
+                          <button
+                            type="button"
+                            aria-label="+"
+                            onClick={() => setQty(p.id, qty + 1)}
+                            disabled={p.inStock === false}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           )}
         </section>
 

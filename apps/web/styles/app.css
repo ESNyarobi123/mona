@@ -5446,6 +5446,109 @@
   font-size: 0.9rem;
 }
 
+/* Emergency order: searchable, compact product grid */
+.emergency-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.9rem 1.1rem 0.6rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--mn-border);
+  border-radius: 999px;
+  background: var(--mn-bg);
+}
+
+.emergency-search__icon {
+  font-size: 0.95rem;
+}
+
+.emergency-search input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.95rem;
+  width: 100%;
+}
+
+.emergency-selected {
+  margin: 0.4rem 1.1rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.emergency-selected__title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--mn-navy);
+}
+
+.emergency-selected__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.emergency-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #b42318 8%, transparent);
+  border: 1px solid color-mix(in srgb, #b42318 25%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.emergency-grid {
+  list-style: none;
+  margin: 0.4rem 1.1rem 1.1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.5rem;
+}
+
+.emergency-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--mn-border);
+  border-radius: 0.6rem;
+  background: var(--mn-bg);
+}
+
+.emergency-cell--on {
+  border-color: color-mix(in srgb, #b42318 45%, transparent);
+  background: color-mix(in srgb, #b42318 6%, transparent);
+}
+
+.emergency-cell__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.emergency-cell__name {
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emergency-cell__meta {
+  font-size: 0.76rem;
+  color: var(--mn-muted, #64748b);
+}
+
+.emergency-cell .emergency-line__qty {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .checkout-fields {
   display: flex;
   flex-direction: column;
