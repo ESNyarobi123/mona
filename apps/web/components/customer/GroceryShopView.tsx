@@ -57,7 +57,7 @@ type SortKey = "featured" | "price-asc" | "price-desc" | "name";
 
 const PAGE_SIZE = 24;
 
-function pageList(current: number, total: number): (number | "dots")[] {
+export function pageList(current: number, total: number): (number | "dots")[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const pages = new Set<number>([1, 2, total - 1, total, current - 1, current, current + 1]);
   const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
@@ -71,7 +71,7 @@ function pageList(current: number, total: number): (number | "dots")[] {
   return out;
 }
 
-function categoryEmoji(name: string): string {
+export function categoryEmoji(name: string): string {
   const n = name.toLowerCase();
   if (n.includes("baby") || n.includes("infant")) return "🍼";
   if (n.includes("bakery") || n.includes("snack") || n.includes("bread")) return "🍞";

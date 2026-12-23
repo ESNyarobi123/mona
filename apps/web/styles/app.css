@@ -5549,6 +5549,124 @@
   flex-shrink: 0;
 }
 
+/* ── Emergency grid thumbnails + out-of-stock (picha na bidhaa zilizopotea) ── */
+
+.emergency-cell__thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--mn-bg-white);
+  border: 1px solid var(--mn-border);
+}
+
+.emergency-cell__thumb--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+}
+
+.emergency-cell--oos {
+  opacity: 0.55;
+}
+
+.emergency-cell--oos .emergency-cell__name {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, #b42318 55%, transparent);
+}
+
+.emergency-line__name {
+  min-width: 0;
+}
+
+.emergency-line__qty-note {
+  font-style: normal;
+  color: var(--mn-muted, #64748b);
+  font-size: 0.8rem;
+}
+
+.emergency-line__amount {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--mn-navy);
+  white-space: nowrap;
+}
+
+/* ── Emergency summary extras (jumla kubwa, makosa, maelezo) ── */
+
+.checkout-card__subtotal.checkout-card__total {
+  border-top: 2px solid color-mix(in srgb, #b42318 35%, transparent);
+  font-size: 1rem;
+  color: var(--mn-navy);
+  background: color-mix(in srgb, #b42318 5%, var(--mn-bg));
+}
+
+.checkout-card__subtotal.checkout-card__total strong {
+  font-size: 1.3rem;
+  color: #b42318;
+}
+
+.checkout-note {
+  margin: 0.6rem 1.1rem 0;
+  font-size: 0.8rem;
+  color: var(--mn-muted, #64748b);
+}
+
+.checkout-error {
+  margin: 0.7rem 1.1rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, #b42318 8%, transparent);
+  border: 1px solid color-mix(in srgb, #b42318 30%, transparent);
+  color: #b42318;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.checkout-empty__note {
+  margin: 0.4rem 1.1rem 1rem;
+  font-size: 0.88rem;
+  color: var(--mn-muted, #64748b);
+}
+
+.landing-btn--full {
+  width: calc(100% - 2.2rem);
+  margin: 0.9rem 1.1rem 1.2rem;
+}
+
+/* ── Grocery-grade controls inside the emergency card (search, chips, pages) ── */
+
+.checkout-card .shop-controls {
+  margin: 0.2rem 1.1rem 0.6rem;
+}
+
+.checkout-card .cat-filter {
+  margin: 0 1.1rem 0.6rem;
+}
+
+.checkout-card .shop-active {
+  margin: 0 1.1rem 0.5rem;
+  font-size: 0.82rem;
+}
+
+.checkout-card .shop-meta {
+  margin: 0 1.1rem 0.4rem;
+}
+
+.checkout-card .shop-empty {
+  margin: 0.4rem 1.1rem 1rem;
+}
+
+.checkout-card .shop-pagination {
+  margin: 0.4rem 0 0.45rem;
+}
+
+.checkout-card .shop-pagination__meta {
+  margin: 0 0 1rem;
+}
+
 .checkout-fields {
   display: flex;
   flex-direction: column;
